@@ -6436,7 +6436,7 @@ function createRealm(canvas, bindings) {
      真实场景动画：欢迎→东门银杏大道入城→西湖赏景→全镇鸟瞰→
      真实 NPC 头顶气泡关心→战斗实景→养成实景→交玩家操作。 */
   let trailer=null;
-  const TRAILER_DUR=[3.2,8,6,6,12.6,7,10.4]; // welcome/enter/lake/aerial/npc/battle/grow
+  const TRAILER_DUR=[3.2,16,6,6,12.6,7,10.4]; // welcome/enter/lake/aerial/npc/battle/grow 第51轮 入城银杏大道 8→16s 走完整条大道再过渡西湖
   const TRAILER_NPC=[
     {who:'沈老板 · 粮食花草店',line:'在忙也要好好吃饭哦，记得去江边钓鱼给听听吃。',
      hero:[-15.2,-3.2],npc:[-18,-5.4]},
@@ -6551,18 +6551,23 @@ function createRealm(canvas, bindings) {
       trailerCaption('欢迎来到听听和他的朋友的世界');
       trailerCam(dt,V(lerp(104,101,ease),lerp(2.4,3.2,ease),lerp(12,10,ease)),V(93,1.6,3.4),fresh);
       animateActor(hero,0,t);animateActor(fox,.1,t);
-    }else if(seg===1){ // 入城：沿银杏大道步行，低机位→横移→升镜
-      const x=lerp(97,64,u<.12?u*u/.12:u);
-      hero.position.set(x,terraceGroundAt(x,3),3+Math.sin(u*9)*.12);
-      hero.rotation.y=-Math.PI/2+Math.sin(u*9)*.04;
-      fox.position.set(x+1.35,terraceGroundAt(x,3)+Math.abs(Math.sin(t*7))*.07,4.65+Math.sin(u*9+1)*.15);
+    }else if(seg===1){ // 入城：第51轮 16s 走完整条银杏大道（东门 x97→大道西端 x26，
+      // 银杏成行 x24..90 全程展示）再过渡西湖，不直接跳。镜头四段：
+      // 低机位入城→南侧横移跟拍→前方回望整条大道→升镜拉远收尾
+      const x=lerp(97,26,u-.035*Math.sin(u*Math.PI*2)); // 起步/收尾微缓，步速平滑
+      hero.position.set(x,terraceGroundAt(x,3),3+Math.sin(u*18)*.12);
+      hero.rotation.y=-Math.PI/2+Math.sin(u*18)*.04;
+      fox.position.set(x+1.35,terraceGroundAt(x,3)+Math.abs(Math.sin(t*7))*.07,4.65+Math.sin(u*18+1)*.15);
       fox.rotation.y=-Math.PI/2;
       animateActor(hero,1,t);animateActor(fox,1,t);
-      trailerCaption(u<.3?'东城门 · 听听，我们回家啦':u<.78?'银杏大道 · 听听走在前面，回头等你':'云津镇 · 往镇里走');
+      trailerCaption(u<.16?'东城门 · 听听，我们回家啦':u<.55?'银杏大道 · 听听走在前面，回头等你':u<.86?'银杏成行 · 一整条大道都是秋天':'云津镇 · 往镇里走');
       let cam,look;
-      if(u<.34){const k=u/.34;cam=V(x+lerp(7,5.2,k),lerp(1.6,2.6,k),lerp(10.5,8.6,k));look=V(x-3,1.5,3.4)}
-      else if(u<.72){const k=(u-.34)/.38;cam=V(x+lerp(5.2,1.5,k),lerp(2.6,4.6,k),lerp(8.6,13.5,k));look=V(x-lerp(3,7,k),1.4,3)}
-      else{const k=(u-.72)/.28;cam=V(x+lerp(1.5,10,k),lerp(4.6,11,k),lerp(13.5,19,k));look=V(x-lerp(7,12,k),1.2,2)}
+      if(u<.2){const k=u/.2;cam=V(x+lerp(7,5.2,k),lerp(1.6,2.6,k),lerp(10.5,8.6,k));look=V(x-3,1.5,3.4)}
+      else if(u<.52){const k=(u-.2)/.32;cam=V(x+lerp(5.2,1.5,k),lerp(2.6,4.6,k),lerp(8.6,13.5,k));look=V(x-lerp(3,8,k),1.4,3)}
+      else if(u<.8){const k=(u-.52)/.28; // 前方回望：镜头移到主角前方西侧，回望东门方向整条银杏大道
+        cam=V(x-lerp(2,11,k),lerp(4.6,6.5,k),lerp(13.5,10,k));look=V(x+lerp(4,14,k),1.3,3)}
+      else{const k=(u-.8)/.2; // 升镜拉远：大道全景收尾，平滑过渡西湖
+        cam=V(x-lerp(11,4,k),lerp(6.5,13,k),lerp(10,21,k));look=V(x+lerp(14,18,k),1,2)}
       trailerCam(dt,cam,look,fresh);
     }else if(seg===2){ // 西湖赏景：东岸陪听听看湖心亭
       if(fresh)trailerPlace(-72.5,9,-71.2,10.2,Math.atan2(-85+72.5,3-9));
@@ -6665,7 +6670,7 @@ function createRealm(canvas, bindings) {
   window.__trailerAssetsReady=trailerAssetsReady;window.__loadingState=trailerAssetsReady;
   window.__trailer=()=>trailer?{seg:trailer.seg,sub:trailer.sub,
     t:+((performance.now()-trailer.t0ms)/1000).toFixed(2),
-    total:TRAILER_DUR.reduce((a,b)=>a+b,0),
+    total:TRAILER_DUR.reduce((a,b)=>a+b,0),dur:[...TRAILER_DUR],heroX:+hero.position.x.toFixed(1),
     caption:vistaEl?vistaEl.querySelector('.vistaCaption').textContent:'',
     bubble:trailer.bubble?trailer.bubble.text:null,
     bubbleDepthTest:trailer.bubble?trailer.bubble.sp.material.depthTest:null,
