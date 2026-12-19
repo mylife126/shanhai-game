@@ -3646,10 +3646,10 @@ function createRealm(canvas, bindings) {
   [['bandit',-8,-14],['bandit',16,-6],['bandit',4,20]].forEach(([t,x,z],i)=>{
     const a=person(wild,'villain');a.position.set(x,0,z);a.rotation.y=rand()*6;
     const pet=creature(wild,i%2?'stone':'tiger');pet.position.set(x+1.8,0,z+1);
-    wildActors.push({a,pet,x,z,ph:rand()*6});mark('wild','wildbandit'+i,'强盗 · 迎战',x,z,3.1);
+    wildActors.push({a,pet,x,z,ph:rand()*6,id:'wildbandit'+i,coolUntil:0});mark('wild','wildbandit'+i,'强盗 · 迎战',x,z,3.1);
   });
   [['tiger',-18,12],['sprout',22,8],['stone',-2,-24]].forEach(([t,x,z],i)=>{
-    const a=creature(wild,t);a.position.set(x,0,z);wildActors.push({a,pet:null,x,z,ph:rand()*6});
+    const a=creature(wild,t);a.position.set(x,0,z);wildActors.push({a,pet:null,x,z,ph:rand()*6,id:'wildbeast'+i,coolUntil:0});
     mark('wild','wildbeast'+i,['野外山君','野外草精','野外石灵'][i]+' · 挑战',x,z,2.4);
   });
   pad(home,0,4); // 第41轮 旧归途阵只作装饰，后院门标记唯一在 (0,12)
@@ -6232,6 +6232,7 @@ function createRealm(canvas, bindings) {
     const bs=brokenSet();let best=null,bestDist=3.5,talk=null,talkDist=2.9;
     for(const m of landmarks){
       if(m.zone!==realm||isBrokenId(m.id,bs))continue;
+      if(realm==='wild'&&wildActors.some(w=>w.id===m.id&&w.coolUntil&&clock<w.coolUntil))continue;
       if(homes.has(realm)&&hero.position.y>1.2&&(m.id==='host'||m.id==='exit'||m.id==='portal'))continue; // 二楼不隔楼对话/出门
       const dx=Math.abs(hero.position.x-m.x),dz=Math.abs(hero.position.z-m.z);
       if(dx>8||dz>8)continue; // dist 必 ≥3.5 的粗筛（house.w≤4.1，dx>8 时 dist>4.8）
@@ -7062,6 +7063,8 @@ function createRealm(canvas, bindings) {
         {life:.38,scale:.11,spread:.8,vy:1.2,grav:5});
         releasePetShot(ps);petShots.splice(i,1)}}
     if(realm==='wild')wildActors.forEach((w,wi)=>{
+      if(w.coolUntil&&clock<w.coolUntil){w.a.visible=false;if(w.pet)w.pet.visible=false;return}
+      if(w.coolUntil){w.coolUntil=0;w.a.visible=true;if(w.pet)w.pet.visible=true;w.a.position.set(w.x,0,w.z)}
       const dx=hero.position.x-w.a.position.x,dz=hero.position.z-w.a.position.z,dist=Math.hypot(dx,dz);
       if(dist<9&&!busy){ // 主动进攻：追击主角，贴身触发战斗
         w.a.rotation.y=Math.atan2(dx,dz);
@@ -7560,7 +7563,7 @@ function createRealm(canvas, bindings) {
     },
     toBackyard(){moveRealm('home');hero.position.set(0,0,10.4);hero.visible=true;fox.position.set(1.3,0,11);fox.visible=following;playerAngle=Math.PI;hero.rotation.y=Math.PI;camera.position.copy(hero.position).add(V(4.6,11.5,13.5))},
     toHomeInside(){moveRealm('playerInside');hero.position.set(21,0,-14.1);hero.visible=true;fox.position.set(19.8,0,-13.6);fox.visible=following;playerAngle=0;hero.rotation.y=0;camera.position.copy(hero.position).add(V(4.6,11.5,13.5))},
-    exitInterior(){if(!interiorReturn)return;const saved=interiorReturn;interiorReturn=null;moveRealm('town');hero.position.copy(saved.position);hero.visible=true;hero.rotation.y=saved.angle;fox.position.copy(saved.position).add(V(1,0,1));fox.visible=following;camera.position.copy(hero.position).add(V(4.6,11.5,13.5))},
+    exitInterior(){if(!interiorReturn){moveRealm('town');hero.position.set(15,0,42.8);hero.visible=true;fox.position.set(16,0,43);fox.visible=following;camera.position.copy(hero.position).add(V(4.6,11.5,13.5));return}const saved=interiorReturn;interiorReturn=null;moveRealm('town');hero.position.copy(saved.position);hero.visible=true;hero.rotation.y=saved.angle;fox.position.copy(saved.position).add(V(1,0,1));fox.visible=following;camera.position.copy(hero.position).add(V(4.6,11.5,13.5))},
     dialog(id){if(bindings.npcLine){const line=bindings.npcLine(id);if(line)return line}const actor=npcs.find(v=>v.userData.name===id);if(!actor)return '街坊向你点头致意。';const choices=actor.userData.dialog||[];const line=choices[actor.userData.line=(actor.userData.line||0)+1]||choices[0]||'欢迎进来坐坐。';return line},
     get interior(){return realm!=='town'&&realm!=='home'&&realm!=='arena'},
     
@@ -7573,6 +7576,7 @@ function createRealm(canvas, bindings) {
       syncCompanionVisibility()},
     arena(type){if(type!==arenaSpecies){if(rival)actors.remove(rival);arenaSpecies=type;rival=creature(actors,type)}
       moveRealm('arena');fox.position.set(-2.1,.12,.6);fox.rotation.y=1.25;fox.scale.setScalar(1.3);rival.position.set(2.1,.12,-.6);rival.scale.setScalar(1.4);rival.rotation.y=-1.25;burst(2,1,0,'#edd2a1')},
+    defeatWild(id){const w=wildActors.find(v=>v.id===id);if(w){w.coolUntil=clock+180;w.a.visible=false;if(w.pet)w.pet.visible=false}return !!w}, wildState(){return wildActors.map(w=>({id:w.id,cool:!!(w.coolUntil&&clock<w.coolUntil),visible:w.a.visible}))},
     resume(at,zone='town'){fox.scale.setScalar(1);moveRealm(zone);hero.position.copy(at);fox.position.copy(at).add(V(1,0,1));camera.position.copy(at).add(V(4.6,11.5,13.5))},
     position(){return hero.position.clone()}, warpArrival(){hero.position.set(15,0,42.8);fox.position.set(16,0,43)}, warpWild(){hero.position.set(-33,0,0);fox.position.set(-32,0,.8);camera.position.copy(hero.position).add(V(4.6,11.5,13.5))}, warpGate(){hero.position.set(86,0,3);fox.position.set(85,0,3.8)},
     cast(enemy,guard){return hit(enemy?rival:fox,enemy?fox:rival,guard?'#ffe4a2':enemy?'#f3a382':['#b1efa5','#ffac71','#b2eafb'][petColor], guard?'guard':'battle')},

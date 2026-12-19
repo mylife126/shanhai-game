@@ -491,6 +491,7 @@ function finish(message){
  fight.message=message;fight.over=true;log(message);save();lock(false);
 }
 async function startFight(id){
+ if(fight&&!fight.over)return; /* 第52轮 防重入：arena 中二次触发会把 fightZone 污染成 arena 打不完 */
  say('');const job=id==='job',cop=s.role==='巡捕';
  const arrest=id==='arrest';
  const villainId=id.startsWith('villain:')?Number(id.slice(8)):-1;
@@ -498,7 +499,7 @@ async function startFight(id){
  const opponent=id==='npc'?{name:'愤怒的镇民 · 灵犬',lv:s.lv}:wildBandit?{name:'野外强盗 · 山君',lv:s.lv+1}:wildBeast?{name:['野外山君','野外草精','野外石灵'][Number(id.slice(9))]||'野外灵兽',lv:s.lv+2}:villainId>=0?{name:'恶徒 · 山君',lv:s.lv+1}:arrest?{name:'巡捕 · 镇灵獒',lv:s.lv+Math.min(3,Math.floor(s.hunt.severity/85))}:job?{name:cop?'山贼灵犬':'护镖石傀',lv:s.lv}:foes[Number(id.slice(3))];
  const type=id==='npc'?'hound':wildBandit?'tiger':wildBeast?['tiger','sprout','stone'][Number(id.slice(9))]||'tiger':villainId>=0?'tiger':arrest?'hound':job?(cop?'hound':'stone'):['sprout','stone','tiger'][Number(id.slice(3))];
  const max=maxHp(),enemyMax=16+4*opponent.lv;
- away=world.position();fightZone=realmNow()==='playerInside'?'playerInside':insideName?'town':(s.home?'home':(world.zoneName?world.zoneName():'town'));fight={...opponent,job,arrest,villainId,wildBandit,wildBeast,breed:s.breed,max,enemyMax,hp:curPetHp(),enemy:enemyMax,turn:1,message:opponent.lv>s.lv+3?'对手境界高出许多，波次凶险、火焰难破防——走位拉扯，绝技留给包围圈！':'敌潮来袭！WASD 走位，鼠标瞄准喷火，绝技就绪按 Space。'};
+ away=world.position();fightZone=realmNow()==='playerInside'?'playerInside':insideName?'town':(s.home?'home':(world.zoneName?world.zoneName():'town'));fight={id,...opponent,job,arrest,villainId,wildBandit,wildBeast,breed:s.breed,max,enemyMax,hp:curPetHp(),enemy:enemyMax,turn:1,message:opponent.lv>s.lv+3?'对手境界高出许多，波次凶险、火焰难破防——走位拉扯，绝技留给包围圈！':'敌潮来袭！WASD 走位，鼠标瞄准喷火，绝技就绪按 Space。'};
  world.arena(type);render();
  /* 俯视角双摇杆战斗（battle.js）：全部触发源统一走这里；城镇/野外贴图按 fightZone 区分，
     胜负只回报 hp，奖励/惩罚仍由 settleBattle 沿用旧 finish/settleArrest 结算。 */
@@ -511,7 +512,11 @@ async function startFight(id){
 }
 function returnFromFight(){
  if(window.ShanHaiBattle)ShanHaiBattle.stop();
- fight=null;if(fightZone==='wild'||fightZone==='town')insideName='';world.resume(away,fightZone||(s.home?'home':'town'));render();
+ const f=fight;fight=null;if(fightZone==='wild'||fightZone==='town')insideName='';
+ if(f&&(f.wildBandit||f.wildBeast)&&f.over&&world.defeatWild)world.defeatWild(f.id);
+ world.resume(away,['wild','town','home','playerInside'].includes(fightZone)?fightZone:(s.home?'home':'town'));
+ if(f&&f.over&&fightZone==='home'){setPetHp(f.breed??s.breed,1);setPetResting(f.breed??s.breed,true);s.restSince=Date.now()+26000;save()} /* 首个休养tick延后，到家血量稳定为1 */
+ render();
 }
 function fleeFight(){
  if(!fight||fight.over)return;
@@ -529,11 +534,7 @@ function settleBattle(r){
  else if(f.arrest)settleArrest(true);
  else{const cash=f.job?30:10+2*f.lv,exp=f.job?8:10+3*f.lv;s.money+=cash;gain(exp);finish((f.job?(s.role==='巡捕'?'缉拿成功':'夺得镖银'):'试炼获胜')+'，+'+cash+' 灵钱，+'+exp+' 经验。')}}
  else{
- const rev=!f.arrest&&tryNpcRevive();
- if(rev){setPetHp(f.breed??s.breed,Math.round(maxHp()*rev.pct));
-   finish('灵宠重伤败退，镇民们心疼它（喜欢度 '+rev.level+' 级），围上来喂饭复活：血量恢复至 '
-     +Math.ceil(petHpOf(f.breed??s.breed))+'/'+maxHp()+'（'+Math.round(rev.pct*100)+'%），今日还可复活 '+rev.left+' 次。不必回后院休养。');
-   setTimeout(()=>{if(fight&&fight.over)returnFromFight()},1700);save();render();return}
+ /* 第52轮 用户定版：战死必回后院且血量恰为1，不走镇民复活分支 */
  setPetHp(f.breed??s.breed,1);setPetResting(f.breed??s.breed,true); /* 败宠回后院休养，其余两宠不受影响 */
  if(f.arrest)settleArrest(false);
  // 失败自动传回养育洞天休养：接 resting/restSince 后台成长，血量<30% 不能召唤
