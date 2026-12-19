@@ -128,6 +128,7 @@ function createState(opts) {
     fxRng: mulberry32(((opts.seed != null ? opts.seed : 987654321) ^ 0x9E3779B9) >>> 0)
   };
   nextWave(st);
+  if (opts.demo) { st.spawnT = 0.05; st.aoeCharge = AOE_CD - 2; } // trailer演示敌人速入场、绝技段内释放
   return st;
 }
 
@@ -1879,6 +1880,7 @@ function render(c, st, bg, view, autoFire, paused, mouse) {
 
 /* ================= 会话管理（输入 / 主循环 / 回调） ================= */
 var session = null;
+var demoState = null; // 第49轮 trailer 演示会话
 
 function ensureDom() {
   var host = document.querySelector('.scene') || document.body;
@@ -1905,7 +1907,7 @@ function stop() {
       var cx0 = cv0.getContext('2d'); if (cx0) { cx0.setTransform(1,0,0,1,0,0); cx0.clearRect(0, 0, cv0.width, cv0.height); } }
     return;
   }
-  var s = session; session = null;
+  var s = session; session = null; demoState = null;
   cancelAnimationFrame(s.raf);
   clearTimeout(s.endTimer);
   window.removeEventListener('keydown', s.onKeyDown, true);
@@ -1927,6 +1929,7 @@ function start(opts) {
   var mouse = { x: W / 2, y: 120, seen: false, down: false };
   var touchMove = { x: 0, y: 0 };
   var autoFire = opts.autoFire !== false, paused = false;
+  var demo = !!opts.demo; // 第49轮 trailer 真实战斗演示：AI 走位/瞄准/绝技，输入锁定、不结算
   var aoeQueued = false, ended = false, lastHpInt = Math.ceil(st.hp), lastRemain = remaining(st);
   var view = { cw: 0, ch: 0, scale: 1, ox: 0, oy: 0 };
 
@@ -1951,6 +1954,7 @@ function start(opts) {
 
   var s = { canvas: canvas, raf: 0, endTimer: 0 };
   s.onKeyDown = function (e) {
+    if (demo) return; // 演示锁定输入（Esc 由 trailer 跳过统一处理）
     var k = e.key.toLowerCase();
     if (['arrowup', 'arrowdown', 'arrowleft', 'arrowright', ' '].indexOf(k) >= 0) e.preventDefault();
     if (e.repeat) return;
@@ -1966,7 +1970,7 @@ function start(opts) {
   window.addEventListener('keyup', s.onKeyUp, true);
   window.addEventListener('blur', s.onBlur);
 
-  canvas.onpointermove = function (e) {
+  canvas.onpointermove = function (e) { if (demo) return;
     var p = toLogical(e), rec = pointers[e.pointerId];
     if (e.pointerType === 'touch' && rec) {
       if (rec.side === 'move') {
@@ -1975,7 +1979,7 @@ function start(opts) {
       } else { mouse.x = p.x; mouse.y = p.y; mouse.seen = true; }
     } else { mouse.x = p.x; mouse.y = p.y; mouse.seen = true; }
   };
-  canvas.onpointerdown = function (e) {
+  canvas.onpointerdown = function (e) { if (demo) return;
     e.preventDefault(); e.stopPropagation();
     canvas.setPointerCapture && canvas.setPointerCapture(e.pointerId);
     var p = toLogical(e);
@@ -2011,6 +2015,18 @@ function start(opts) {
       var mx = (keys.d || keys.arrowright ? 1 : 0) - (keys.a || keys.arrowleft ? 1 : 0) + touchMove.x;
       var my = (keys.s || keys.arrowdown ? 1 : 0) - (keys.w || keys.arrowup ? 1 : 0) + touchMove.y;
       var aimX = mouse.x, aimY = mouse.y;
+      if (demo) { // AI 演示：绕圈走位拉扯、瞄准最近真敌人、绝技就绪自动释放
+        var near = null, nd = 1e9;
+        st.enemies.forEach(function (e) { var d = dist(e.x, e.y, st.x, st.y);
+          if (!e.dead && d < nd) { nd = d; near = e; } });
+        var ang = st.t * 0.9;
+        mx = Math.cos(ang) * 0.85; my = Math.sin(ang * 1.3) * 0.7;
+        if (near) { aimX = near.x; aimY = near.y;
+          if (nd < 150) { mx += (st.x - near.x) / nd * 0.9; my += (st.y - near.y) / nd * 0.9; } }
+        mouse.x = aimX; mouse.y = aimY; mouse.seen = true;
+        if (st.aoeCharge >= AOE_CD && st.t > 3.2) aoeQueued = true;
+        st.hp = Math.max(st.hp, st.maxHp * 0.55); // 演示不败退（真伤害表现保留）
+      }
       if (!mouse.seen && st.enemies.length) {                 // 没动过鼠标：先朝最近敌人
         var best = null, bd = 1e9;
         st.enemies.forEach(function (e) {
@@ -2021,7 +2037,7 @@ function start(opts) {
       }
       var events = step(st, {
         mx: mx, my: my, aimX: aimX, aimY: aimY,
-        firing: !st.over && (autoFire || mouse.down),
+        firing: !st.over && (demo || autoFire || mouse.down),
         aoe: aoeQueued
       }, dt);
       aoeQueued = false;
@@ -2046,6 +2062,13 @@ function start(opts) {
 
 var api = {
   start: start, stop: stop,
+  startDemo: function (opts) { opts = opts || {}; opts.demo = true; opts.autoFire = true;
+    var st = start(opts); demoState = st; return st; },
+  stopDemo: function () { if (session && demoState) { stop(); demoState = null; return true; } return false; },
+  get demoActive() { return !!(session && demoState); },
+  get demoState() { return demoState ? { enemies: demoState.enemies.length, kills: demoState.kills,
+    shots: demoState.shots.length, hp: Math.ceil(demoState.hp), aoeCharge: +demoState.aoeCharge.toFixed(2),
+    t: +demoState.t.toFixed(2), over: demoState.over } : null; },
   createState: createState, step: step, planWaves: planWaves,
   enemyHp: enemyHp, remaining: remaining,
   W: W, H: H, AOE_CD: AOE_CD, AOE_R: AOE_R, LOOKS: LOOKS, lookOf: lookOf, PET_FX: PET_FX, fxOf: fxOf,

@@ -1572,27 +1572,49 @@ function onboardingEl(){
   el=document.createElement('div');el.id='onboarding';el.hidden=true;
   el.setAttribute('aria-label','新手引导');
   (document.querySelector('.scene')||document.body).appendChild(el);
-  el.innerHTML=''; // 第48轮 无卡片无按钮，唯一跳过钮在 trailer 黑边浮层上
+  el.innerHTML='<div class="obGate"><h2>欢迎来到听听和他的朋友的世界</h2>'+
+    '<button type="button" class="obStart">跟听听进城 🌸</button>'+
+    '<p>点击后配乐与开场动画同步播放</p></div>'; // 第49轮 首次交互门：音乐+trailer 同步启动
+  el.querySelector('.obStart').addEventListener('click',()=>beginOnboardingTrailer());
   return el;
 }
 function finishOnboarding(skipped){
   if(!onboarding)return;
   onboarding=null;
   if(world&&world.trailerActive&&world.endTrailer)world.endTrailer(true);
-  const el=$('onboarding');if(el)el.hidden=true;
+  const el=$('onboarding');if(el){el.hidden=true;el.classList.remove('playing')}
   s.onboarded=1;
   if(world&&world.resume)world.resume({x:0,y:0,z:10},'town'); // 交玩家操作：广场出发，听听随行
   save();render();
   if(!skipped){log('新手引导完成：欢迎来到听听和他的朋友的世界。');
     say('欢迎回家。听听摇着尾巴等你一起逛呢 🌸',3600)}
 }
+function beginOnboardingTrailer(){
+  if(!onboarding||onboarding.started)return false;
+  onboarding.started=true;
+  const el=onboardingEl();el.classList.add('playing');
+  if(window.__music&&window.__music.startIntro)window.__music.startIntro();
+  const started=world.startTrailer&&world.startTrailer(skipped=>finishOnboarding(skipped));
+  if(!started)finishOnboarding(true);
+  return true;
+}
 function startOnboarding(replay){
   if(onboarding||!world)return false;
   if(world.zoneName&&world.zoneName()!=='town'&&world.resume)world.resume({x:0,y:0,z:10},'town');
-  onboarding={replay:!!replay};
-  onboardingEl().hidden=false; // 仅跳过按钮；同时供 music.js 判 intro 曲
-  const started=world.startTrailer&&world.startTrailer(skipped=>finishOnboarding(skipped));
-  if(!started)finishOnboarding(true);
+  onboarding={replay:!!replay,started:false,assetsReady:false};
+  const el=onboardingEl();el.hidden=false;el.classList.remove('playing');
+  const btn=el.querySelector('.obStart');
+  const t0=Date.now();
+  const pollAssets=()=>{
+    if(!onboarding||onboarding.started)return;
+    const a=world.trailerAssetsReady?world.trailerAssetsReady():{ready:true};
+    onboarding.assetsReady=!!a.ready;onboarding.assets=a;
+    if(a.ready||Date.now()-t0>(replay?1500:20000)){if(btn){btn.disabled=false;btn.textContent='跟听听进城 🌸'}
+      if(replay)beginOnboardingTrailer();return}
+    if(btn){btn.disabled=true;btn.textContent='云津镇准备中…'}
+    setTimeout(pollAssets,300);
+  };
+  pollAssets();
   return true;
 }
 window.addEventListener('keydown',e=>{
@@ -1629,6 +1651,45 @@ setInterval(()=>{
   }
 },120000);
 
+let loadingGateState=null;
+function showLoadingGate(){
+  const gate=$('loadingGate');if(!gate)return;
+  const btn=$('loadStart'),fill=$('loadFill'),status=$('loadStatus');
+  const isNew=!s.onboarded;
+  loadingGateState={isNew,ready:false,interacted:false,progress:0};
+  gate.dataset.new=isNew?'1':'0';gate.hidden=false;
+  const startMusic=()=>{ if(loadingGateState.interacted)return;loadingGateState.interacted=true;
+    if(window.__music){if(isNew&&window.__music.startIntro)window.__music.startIntro();
+      else if(window.__music.ensure)window.__music.ensure()}};
+  gate.addEventListener('pointerdown',startMusic);
+  gate.addEventListener('keydown',startMusic);
+  const t0=Date.now();
+  const poll=()=>{
+    if(!loadingGateState)return;
+    const a=world&&world.trailerAssetsReady?world.trailerAssetsReady():{progress:100,allReady:true};
+    const timedOut=Date.now()-t0>60000;
+    loadingGateState.progress=a.progress;loadingGateState.assets=a;
+    if(fill)fill.style.width=Math.max(4,a.progress)+'%';
+    if(status)status.textContent=a.allReady?'云津镇准备好了，听听在东城门等你 🌸':
+      '正在载入模型 '+a.progress+'% · 银杏大道与全镇建筑准备中…';
+    if(a.allReady||timedOut){loadingGateState.ready=true;
+      if(btn){btn.disabled=false;btn.textContent=isNew?'跟听听进城 🌸':'进入云津镇 🌸'}
+      if(navigator.webdriver&&!window.__loadingGateHold){/* 无头测试不阻塞旧流程 */}
+      return}
+    setTimeout(poll,300);
+  };
+  poll();
+  if(btn)btn.addEventListener('click',()=>{
+    if(!loadingGateState||!loadingGateState.ready)return;
+    startMusic();gate.hidden=true;const st=loadingGateState;loadingGateState=null;
+    if(st.isNew){startOnboarding(false);
+      const waitBegin=()=>{if(onboarding)beginOnboardingTrailer(); // 载入页已等全模型/超时兜底，直接同步开播
+        else if(onboarding)setTimeout(waitBegin,200)};
+      waitBegin();}
+  });
+}
+window.__loadingGate=()=>loadingGateState?{...loadingGateState,assets:undefined,
+  hidden:$('loadingGate')?$('loadingGate').hidden:null}:null;
 (async function launch(){try{
  if(typeof Room!=='undefined')await Room.enter();
  world=createRealm($('art'),{near:context,command:k=>k==='e'?interact():k==='q'?demolish():summon(),
@@ -1704,7 +1765,7 @@ window.__game={state:()=>s,render,placeInfo,insideName:()=>insideName,
   farmAction,farmSel:()=>({plot:farmSel.plot,seed:farmSel.seed,cells:[...farmSel.cells]}),openMap:()=>openSceneDialog({kind:'map'}),openSystem:()=>openSceneDialog({kind:'system'}),openShop:id=>openSceneDialog({kind:'shop',shopId:id}),buyShopItem,shopItems,SHOP_BY_INSIDE,npcGreeting,NPC_CARE,NPC_EXTRA,NPC_FIRST_WEIGHTS,npcPools,resetNpcTalk,npcTalkInfo,pendingTalk:()=>pendingTalk?{place:pendingTalk.place}:null,openParcel:id=>openSceneDialog({kind:'parcel',parcelId:id}),openKitchen:()=>openSceneDialog({kind:'kitchen'}),openTailor:()=>openSceneDialog({kind:'tailor'}),
   structures,demolishHit,demolishMs,demolish,loveLevel,revivePlan,bumpIndices,addLove,tryNpcRevive,indicesPanel,fishState:()=>fishState&&{phase:fishState.phase,biteAt:fishState.biteAt,windowEnd:fishState.windowEnd},
   setFishDelay:ms=>{fishDelayOverride=ms},setFishWindow:ms=>{fishWindowOverride=ms},breeds,petHpOf,curPetHp,setPetHp,setCurPetHp,maxHp,petResting,petRestingOf,setPetResting,trustOf,curTrust,addTrust,trustInfo,openPets:()=>openSceneDialog({kind:'pets'}),feedFish,fishInteract,settleBattle,startFight,summon,
-  startOnboarding,finishOnboarding,onboarding:()=>onboarding?{trailer:window.__trailer?__trailer():null}:null};
+  startOnboarding,finishOnboarding,beginOnboardingTrailer,onboarding:()=>onboarding?{started:!!onboarding.started,assetsReady:!!onboarding.assetsReady,assets:onboarding.assets||null,trailer:window.__trailer?__trailer():null}:null};
 /* 第38轮 后台休养按宠：每只休养中的宠每 4 秒 +1 HP（互不影响，
    切换随行宠不打断其余宠休养）；修为仍共享只涨一份。 */
 setInterval(()=>{syncRestingMirror();const idx=[0,1,2].filter(i=>s.restingPets[i]);
@@ -1724,7 +1785,7 @@ setInterval(()=>{syncRestingMirror();const idx=[0,1,2].filter(i=>s.restingPets[i
  /* 第47轮 新手引导：新档首次进入触发；旧存档玩家直接标记不打扰；
     无头测试环境（webdriver）不自动弹，测试用 __game.startOnboarding() 显式走全流程 */
  if(hadSave&&!s.onboarded){s.onboarded=1;save()}
- if(!s.onboarded&&!navigator.webdriver)setTimeout(()=>startOnboarding(false),600);
+ showLoadingGate(); // 第49轮 新档/老档都走载入页：进度提示+交互配乐+全模型就绪再进/trailer
  if(typeof Room!=="undefined")Room.start();
  surveillance();setInterval(surveillance,250);setInterval(()=>{if(rest())render()},1000);
 }catch(error){$('place').textContent='无法初始化 3D，请在支持 WebGL 的浏览器开启图形加速后刷新。';console.error(error)}})();

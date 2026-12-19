@@ -587,6 +587,8 @@
   /* ---------- 场景判定与切换 ---------- */
   function desiredTrack() {
     try {
+      var lg = document.getElementById('loadingGate');
+      if (lg && !lg.hidden) return lg.dataset.new === '1' ? 'intro' : 'town'; // 第49轮 载入页配乐
       var ob = document.getElementById('onboarding');
       if (ob && !ob.hidden) return 'intro'; // 第47轮 引导 trailer 专属欢快国风曲（全程）
       var w = window.__world;
@@ -778,6 +780,13 @@
       };
     },
     desired: desiredTrack,
-    setTrack: setTrack, setMuted: setMuted, ensure: ensureCtx
+    setTrack: setTrack, setMuted: setMuted, ensure: ensureCtx,
+    startIntro: function () { // 第49轮 trailer 开始即播：交互手势内调用，intro 从乐句头同步入场
+      if (muted) return false;
+      ensureCtx();
+      if (ctx && ctx.state === 'suspended') ctx.resume();
+      current = 'intro'; setTrack('intro', 0.35); scheduler();
+      return started;
+    }
   };
 })();

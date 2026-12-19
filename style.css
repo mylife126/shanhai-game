@@ -237,7 +237,7 @@ aside{border-radius:18px;box-shadow:0 10px 28px #3a5a8a26}
 @media (prefers-reduced-motion:reduce){.scene #battleCanvas.on{animation:none}}
 
 /* 第30轮 高台观景过场 UI：电影黑边+字幕+跳过+进度（scene.js 注入 overlay） */
-.vistaOverlay{position:absolute;inset:0;z-index:4;pointer-events:none;overflow:hidden}
+.vistaOverlay{position:absolute;inset:0;z-index:9;pointer-events:none;overflow:hidden}
 .vistaBar{position:absolute;left:0;right:0;height:7.5%;background:linear-gradient(180deg,#10181add,#10181a99);animation:vistaBarIn .8s ease both}
 .vistaBar.top{top:0}.vistaBar.bottom{bottom:0;transform:scaleY(-1)}
 @keyframes vistaBarIn{from{height:0}to{height:7.5%}}
@@ -335,3 +335,24 @@ aside{border-radius:18px;box-shadow:0 10px 28px #3a5a8a26}
 .vistaBar{height:8.5%}
 @keyframes vistaCapIn{from{opacity:0;transform:translateX(-50%) translateY(10px);letter-spacing:.4em}
   to{opacity:1;transform:translateX(-50%);letter-spacing:.22em}}
+
+/* 第49轮 trailer 欢迎门 */
+#onboarding .obGate{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:16px;background:linear-gradient(180deg,#10181a55,#10181a88);pointer-events:auto;text-align:center}
+#onboarding.playing .obGate{display:none}
+#onboarding .obGate h2{color:#fff6e0;font:700 clamp(22px,4vw,40px) "Songti SC","STSong",serif;letter-spacing:.18em;text-shadow:0 2px 14px #000c;margin:0;padding:0 20px}
+#onboarding .obStart{background:linear-gradient(180deg,#f6d488,#e8b45a);color:#5a3a1a;border:2px solid #fff2cf;border-radius:999px;padding:13px 34px;font-size:18px;font-weight:700;letter-spacing:.12em;cursor:pointer;box-shadow:0 6px 22px #0008}
+#onboarding .obStart:disabled{opacity:.65;cursor:wait}
+#onboarding .obGate p{color:#ffe9bb;font-size:13px;letter-spacing:.14em;text-shadow:0 1px 6px #000;margin:0}
+
+/* 第49轮 载入页：新档/老档都走，进度+交互配乐+全模型就绪再进 */
+#loadingGate{position:fixed;inset:0;z-index:50;display:flex;align-items:center;justify-content:center;background:radial-gradient(ellipse at 50% 35%,#2c4a3e,#10181a 75%)}
+#loadingGate[hidden]{display:none}
+#loadingGate .loadCard{text-align:center;color:#fff6e0;padding:32px 28px;max-width:min(520px,92vw)}
+#loadingGate h2{font:700 clamp(30px,6vw,52px) "Songti SC","STSong",serif;letter-spacing:.3em;margin:0 0 8px;text-shadow:0 2px 16px #000}
+#loadingGate .loadTitle{font-size:17px;letter-spacing:.24em;color:#ffe9bb;margin:0 0 22px}
+#loadingGate .loadBar{height:12px;border-radius:999px;background:#ffffff2a;border:1px solid #d9b96a88;overflow:hidden}
+#loadingGate .loadBar i{display:block;height:100%;width:4%;border-radius:999px;background:linear-gradient(90deg,#e8b45a,#f6d488,#a8d47a);transition:width .4s ease}
+#loadStatus{font-size:14px;color:#e8ddc0;letter-spacing:.1em;min-height:20px}
+#loadStart{background:linear-gradient(180deg,#f6d488,#e8b45a);color:#5a3a1a;border:2px solid #fff2cf;border-radius:999px;padding:13px 36px;font-size:18px;font-weight:700;letter-spacing:.12em;cursor:pointer;box-shadow:0 6px 22px #0008}
+#loadStart:disabled{opacity:.6;cursor:wait}
+#loadingGate .loadHint{font-size:12.5px;color:#cbbd96;letter-spacing:.12em}

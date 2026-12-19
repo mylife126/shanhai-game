@@ -3029,7 +3029,9 @@ function createRealm(canvas, bindings) {
   const treeLodStats={};window.__treeLodStats=treeLodStats; // 三档审计：逐种 div/面数/构建耗时
   // 三档显隐统一入口：中档几何未建成前中档区块暂显远档（无空洞），远档未建成暂隐
   function applyTreeTier(c){
-    c.nearGrp.visible=c.tier==='near';
+    // 第49轮 中/远档几何未建成时暂显近档全几何，杜绝 trailer 入城/鸟瞰树木空洞
+    const noLodYet=!c.midReady&&!c.lodReady;
+    c.nearGrp.visible=c.tier==='near'||(noLodYet&&c.tier!=='hide');
     c.midGrp.visible=c.tier==='mid'&&c.midReady;
     c.lodGrp.visible=c.lodReady&&(c.tier==='far'||(c.tier==='mid'&&!c.midReady));
   }
@@ -3261,7 +3263,7 @@ function createRealm(canvas, bindings) {
        一环）。健康档 28/64/88，pr 已降 24/54/76，fx 已降 20/44/64。 */
     const nearR=perf.fx<1?20:(perf.pr<perf.prMax?24:28);
     const midR=perf.fx<1?44:(perf.pr<perf.prMax?54:64);
-    const farR=vista?112:(perf.fx<1?64:(perf.pr<perf.prMax?76:88)); // 观景鸟瞰远档延至 112（远档几何便宜，防镇缘树冠 pop-out）；近/中半径与预算不变
+    const farR=trailer?190:vista?112:(perf.fx<1?64:(perf.pr<perf.prMax?76:88)); // 第49轮 trailer 全程强制树木可见（入城银杏/鸟瞰全镇），远档几何便宜
     perf.nearR=nearR;perf.midR=midR;perf.farR=farR;
     camera.updateMatrixWorld();
     treeProjView.multiplyMatrices(camera.projectionMatrix,camera.matrixWorldInverse);
@@ -3310,6 +3312,12 @@ function createRealm(canvas, bindings) {
       else if(midSet.has(c)&&(d<midR||(c.tier==='mid'&&d<midR+4)))tier='mid';
       else if(d<farR||((c.tier==='far'||c.tier==='mid')&&d<farR+4))tier='far';
       else tier='hide';
+      if(trailer){ // 第49轮 trailer 强制渲染：入城银杏大道近/中档、鸟瞰全镇至少远档，绝不 hide
+        if(trailer.seg<=1&&c.type==='ginkgo'&&c.cx>=16&&Math.abs(c.cz-3)<16)
+          tier=d<36?'near':'mid';
+        else if(trailer.seg===3)tier=d<48?'mid':'far';
+        else if(tier==='hide')tier='far';
+      }
       if(tier==='far'&&c._inF)farTris+=c.farTris;
       if(tier!==c.tier){c.tier=tier;applyTreeTier(c)}
       else if((tier==='mid'&&c.midReady&&!c.midGrp.visible)||
@@ -4138,7 +4146,7 @@ function createRealm(canvas, bindings) {
       return;
     }
     const ph=(t%600)/600,ang=ph*Math.PI*2;
-    const day=Math.max(0,Math.sin(ang))*.5+.5; // 0夜 1昼
+    const day=trailer?1:Math.max(0,Math.sin(ang))*.5+.5; // 第49轮 trailer 定格白天蓝天（昼夜不入夜）
     sunRef.intensity=1.1+day*2.0;
     // 饱和补偿（替代已移除的 CSS saturate1.14）：阳光饱和 .75→.82 起、半球光微升、曝光整体 +0.06
     sunRef.color.setHSL(.09+day*.035,.82-day*.27,.62+day*.14);
@@ -4152,7 +4160,7 @@ function createRealm(canvas, bindings) {
   pushTown(()=>{if(++lodTick%6)return;
     for(const o of placedGLBs){
       const d=Math.hypot(camera.position.x-o.x,camera.position.z-o.z);
-      const farR=vista?150:(perf.fx<1?78:95); // 观景鸟瞰放宽隐藏半径（远栋已是 LOD 几何，便宜）
+      const farR=trailer?200:vista?150:(perf.fx<1?78:95); // 第49轮 trailer 鸟瞰建筑全渲染（关远距隐藏，几何 LOD 保留保帧率）
       const far=o.m.userData.lodFar?d>farR-5:d>farR; // 95 隐藏 / 90 迟滞恢复（降档 78/73），防边界闪烁
       if(far!==!!o.m.userData.lodFar){o.m.userData.lodFar=far;
         if(far){o.m.visible=false;if(o.m.userData.ao)o.m.userData.ao.visible=false;skirtShow(o.skirtIdx,false)}
@@ -6482,10 +6490,17 @@ function createRealm(canvas, bindings) {
     el.querySelector('.vistaSkip').textContent='跳过引导 ✕';
     if(canvas.parentElement)canvas.parentElement.classList.add('vistaing');
     scene.fog.near=95;scene.fog.far=265;
+    // 第49轮 天空黑修复：穹顶半径200以原点为心，入城机位 x≈104 时远侧穹顶
+    // 距相机 >300 超 far215 被裁→黑底。trailer 期间穹顶/云跟随相机+蓝天底色兜底
+    scene.background=new T.Color('#a8dcf5');
+    if(skyDome)skyDome.visible=true;
+    if(skyClouds)skyClouds.visible=true;
     return true;
   }
   function trailerCleanup(){
     if(!trailer)return;
+    if(window.ShanHaiBattle&&window.ShanHaiBattle.stopDemo)window.ShanHaiBattle.stopDemo();
+    trailer.battleDemo=false;
     trailerClearBubble();
     for(const f of trailer.foes)town.remove(f);
     if(trailer.disc)town.remove(trailer.disc);
@@ -6502,6 +6517,9 @@ function createRealm(canvas, bindings) {
       vistaEl.querySelector('.vistaSkip').textContent='跳过观景 ✕'}
     if(canvas.parentElement)canvas.parentElement.classList.remove('vistaing');
     scene.fog.near=82;scene.fog.far=205;camera.fov=40;camera.updateProjectionMatrix();
+    scene.background=null;
+    if(skyDome)skyDome.position.set(0,0,0);
+    if(skyClouds)skyClouds.position.set(0,0,0);
     keysClearVista();
     if(onDone)try{onDone(!!skipped)}catch(e){console.error(e)}
   }
@@ -6514,6 +6532,8 @@ function createRealm(canvas, bindings) {
     const lt=Math.min(TRAILER_DUR[seg],Math.max(0,el-acc)),u=lt/TRAILER_DUR[seg];
     const fresh=seg!==tr.seg;if(fresh){tr.seg=seg;tr.sub=-1;trailerClearBubble()}
     const ease=u*u*(3-2*u),lerp=(a,b,k)=>a+(b-a)*k;
+    if(skyDome)skyDome.position.set(camera.position.x,0,camera.position.z);
+    if(skyClouds)skyClouds.position.set(camera.position.x,0,camera.position.z);
     vistaOverlay().querySelector('.vistaProgress i').style.width=
       (Math.min(1,el/total)*100).toFixed(1)+'%';
     if(seg===0){ // 欢迎：东城门外，听听等她
@@ -6555,42 +6575,24 @@ function createRealm(canvas, bindings) {
         w.a.rotation.y=Math.atan2(stop.hero[0]-stop.npc[0],stop.hero[1]-stop.npc[1]);
         trailerBubble(w.a,stop.line);
         trailerCaption(stop.who);
-        tr.camFrom=camera.position.clone();
+        tr.camSnap=true; // 第49轮 NPC 切镜硬切到位，不从鸟瞰高空慢慢飘下出界
       }
       const su=(lt-idx*4.2)/4.2;
       const mid=V((stop.hero[0]+stop.npc[0])/2,1.6,(stop.hero[1]+stop.npc[1])/2);
-      trailerCam(dt,V(stop.hero[0]+lerp(7,5.4,su),lerp(4.6,3.6,su),stop.hero[1]+lerp(8.5,7,su)),mid,su<.02);
+      trailerCam(dt,V(stop.hero[0]+lerp(8.6,7.2,su),lerp(7.6,6.4,su),stop.hero[1]+lerp(10.5,9,su)),mid,tr.camSnap||su<.02);tr.camSnap=false; // 第49轮 NPC 镜头抬高拉远
       animateActor(hero,0,t);animateActor(fox,.1,t);
       animateActor(tr.savedWalkers[idx].w.a,0,t);
-    }else if(seg===5){ // 战斗实景：广场遇敌，听听冰锥+绝技光环
+    }else if(seg===5){ // 战斗实景：第49轮 真实战斗系统演示（battle.js 真敌人/真技能/真伤害）
       if(fresh){trailerPlace(0,13,1.7,11.4,Math.PI);
-        for(const [kind,x,z] of [['sprout',-3.4,7.5],['stone',.4,6.6],['tiger',3.8,7.8]]){
-          const f=creature(town,kind);f.position.set(x,terraceGroundAt(x,z),z);
-          f.rotation.y=0;tr.foes.push(f)}
-        tr.ring=new T.Mesh(new T.RingGeometry(.9,1.05,40),
-          new T.MeshBasicMaterial({color:'#7ec8e8',transparent:true,opacity:0,side:T.DoubleSide,depthWrite:false}));
-        tr.ring.rotation.x=-Math.PI/2;tr.ring.position.set(0,terraceGroundAt(0,11)+.15,11);
-        town.add(tr.ring);tr.fxAt=0;
+        tr.battleDemo=!!(window.ShanHaiBattle&&window.ShanHaiBattle.startDemo&&
+          window.ShanHaiBattle.startDemo({zone:'town',enemyLv:2,petLv:3,petKind:'dog',
+            petName:'云团听听',enemyName:'草精',enemyType:'sprout',appearance:'heroF2'}));
       }
-      trailerCaption(u<.55?'战斗 · WASD 走位 · 鼠标瞄准 · Q 指挥听听':'绝技 Space · 每 5 秒充能 · R 召唤收回');
-      tr.foes.forEach((f,i)=>{
-        const adv=Math.min(1,lt/3.4),hit=lt>3.6;
-        f.position.z=lerp([7.5,6.6,7.8][i],9.6,adv);
-        f.position.y=terraceGroundAt(f.position.x,f.position.z)+(hit?Math.abs(Math.sin(t*9+i))*.35:0);
-        f.rotation.y=hit?Math.sin(t*7+i)*.5:0;
-        animateActor(f,hit?0:.7,t)});
-      fox.position.y=terraceGroundAt(fox.position.x,fox.position.z)+Math.abs(Math.sin(t*6))*.18;
+      trailerCaption(u<.55?'战斗 · WASD 走位 · 鼠标瞄准 · 听听自动冰锥':'绝技 Space · 每 5 秒充能 · R 召唤收回');
       animateActor(hero,.4,t);animateActor(fox,1,t);
-      if(lt-tr.fxAt>.55&&lt>1.2){tr.fxAt=lt;
-        const f=tr.foes[Math.floor(rand()*tr.foes.length)];
-        burst(f.position.x,1.3,f.position.z,'#9fdcff',18,{life:.6,scale:.14});
-        burst(fox.position.x,1.2,fox.position.z,'#cfefff',8,{life:.4,scale:.1})}
-      if(tr.ring){const ru=Math.max(0,Math.min(1,(lt-4.2)/1.6));
-        tr.ring.scale.setScalar(1+ru*5.2);
-        tr.ring.material.opacity=ru>0&&ru<1?.85*(1-ru):0}
-      trailerCam(dt,V(lerp(9,6.5,ease),lerp(7,5,ease),lerp(24,20,ease)),V(0,1.2,9.5),fresh);
+      trailerCam(dt,V(9,7,24),V(0,1.2,9.5),fresh);
     }else{ // 养成实景：种田→钓鱼喂听听→小家飞盘
-      if(fresh){for(const f of tr.foes)town.remove(f);tr.foes=[];if(tr.ring){town.remove(tr.ring);tr.ring=null}}
+      if(fresh){if(window.ShanHaiBattle&&window.ShanHaiBattle.stopDemo)window.ShanHaiBattle.stopDemo();tr.battleDemo=false;for(const f of tr.foes)town.remove(f);tr.foes=[];if(tr.ring){town.remove(tr.ring);tr.ring=null}}
       const idx=Math.min(2,Math.floor(lt/3.47));
       if(idx!==tr.sub){tr.sub=idx;trailerClearBubble();
         if(tr.disc){town.remove(tr.disc);tr.disc=null}
@@ -6628,16 +6630,35 @@ function createRealm(canvas, bindings) {
       }
       animateActor(hero,.3,t);animateActor(fox,idx===2?1:.1,t);
     }
+    if(skyDome)skyDome.position.set(camera.position.x,0,camera.position.z);
+    if(skyClouds)skyClouds.position.set(camera.position.x,0,camera.position.z);
     if(el>=total)endTrailer();
   }
   window.__startTrailer=startTrailer;window.__endTrailer=endTrailer;
   window.__trailerSeek=sec=>{if(trailer)trailer.t0ms=performance.now()-sec*1000}; // 深测快进分镜
+  function trailerAssetsReady(){
+    const ginkgo=treeChunks.filter(c=>c.type==='ginkgo');
+    const avenue=ginkgo.filter(c=>c.cx>=16&&Math.abs(c.cz-3)<16);
+    const avenueVisible=avenue.filter(c=>c.nearGrp.visible||c.midGrp.visible||c.lodGrp.visible).length;
+    const buildingsVisible=placedGLBs.filter(o=>o.m.visible).length;
+    const allShards=['models3d','b0','b1','b2','b3'].every(n=>shardDone.has(n));
+    const progress=Math.min(100,Math.round(shardDone.size/5*70+
+      Math.min(1,placedGLBs.length/30)*15+Math.min(1,treeChunks.length/60)*15));
+    return {ready:shardDone.has('b1')&&shardDone.has('b2')&&avenue.length>0&&placedGLBs.length>=20,
+      allReady:allShards&&avenue.length>0&&placedGLBs.length>=20&&treeChunks.length>=40,
+      progress:allShards?100:progress,
+      shards:[...shardDone],ginkgoChunks:ginkgo.length,avenueChunks:avenue.length,
+      avenueVisible,buildings:placedGLBs.length,buildingsVisible,
+      treesVisible:treeChunks.filter(c=>c.nearGrp.visible||c.midGrp.visible||c.lodGrp.visible).length,
+      treeChunks:treeChunks.length};
+  }
+  window.__trailerAssetsReady=trailerAssetsReady;window.__loadingState=trailerAssetsReady;
   window.__trailer=()=>trailer?{seg:trailer.seg,sub:trailer.sub,
     t:+((performance.now()-trailer.t0ms)/1000).toFixed(2),
     total:TRAILER_DUR.reduce((a,b)=>a+b,0),
     caption:vistaEl?vistaEl.querySelector('.vistaCaption').textContent:'',
     bubble:trailer.bubble?trailer.bubble.text:null,
-    foes:trailer.foes.length}:null;
+    foes:trailer.foes.length,battleDemo:!!trailer.battleDemo,assets:trailerAssetsReady(),camY:+camera.position.y.toFixed(1),skyBg:scene.background?'#'+scene.background.getHexString():null,skyDomeX:skyDome?+skyDome.position.x.toFixed(1):null,camX:+camera.position.x.toFixed(1)}:null;
   function keysClearVista(){keys.clear();held.clear()}
   function finishVista(){
     if(!vista)return;
@@ -7508,7 +7529,7 @@ function createRealm(canvas, bindings) {
   window.__fxAudit=()=>({petShots:petShots.length,particles:particles.length,
     hearts:hearts.length,pool:Object.fromEntries(Object.entries(petShotPool).map(([k,v])=>[k,v.length]))});
   return {
-    zone:moveRealm, zoneName(){return realm}, nearby, peers, startVista, startLakeRest, startIntroTour, startIntroWalk, endIntroWalk, startTrailer, endTrailer, get trailerActive(){return !!trailer}, playFrisbee, endVista, get vistaActive(){return !!vista}, get introWalkActive(){return !!introWalk}, appearance(gender){appearance(hero,gender)}, appearanceKey(key){hero.userData.setPalette(key)},
+    zone:moveRealm, zoneName(){return realm}, nearby, peers, startVista, startLakeRest, startIntroTour, startIntroWalk, endIntroWalk, startTrailer, endTrailer, trailerAssetsReady, get trailerActive(){return !!trailer}, playFrisbee, endVista, get vistaActive(){return !!vista}, get introWalkActive(){return !!introWalk}, appearance(gender){appearance(hero,gender)}, appearanceKey(key){hero.userData.setPalette(key)},
     playerLabel(name){hero.userData.name=name},
     door(id){
       const target=homes.get(id);if(!target)return;
