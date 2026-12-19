@@ -1,0 +1,326 @@
+*{box-sizing:border-box} :root{color-scheme:dark;--bg:#101b1a;--panel:#192724;--line:#35443b;--ink:#f2ead3;--muted:#afbcab;--gold:#e1bc79}body{margin:0;background:radial-gradient(ellipse at 20% 0,#243730,transparent 56%),var(--bg);color:var(--ink);font:15px/1.55 system-ui,"PingFang SC",sans-serif;min-height:100vh}header{display:flex;gap:50px;align-items:center;padding:16px max(5vw,22px);border-bottom:1px solid var(--line);background:#111e1c}button{font:inherit;cursor:pointer;color:inherit;border:1px solid var(--line);background:var(--panel);border-radius:7px;padding:9px 15px}button:hover,button:focus-visible{border-color:var(--gold);color:#ffe2aa}button:disabled{opacity:.6;cursor:default}.brand,h1,h2,h3{font-family:Georgia,"Songti SC","STSong",serif}.brand{font-size:22px;letter-spacing:.12em;font-weight:700;white-space:nowrap}.brand b{display:inline-grid;place-items:center;width:32px;height:32px;background:#c8724e;color:#ffefd0;font:22px serif;border:2px double #eed4ae;border-radius:5px;vertical-align:middle}nav{display:flex;gap:16px}nav button{background:transparent;border:0;border-radius:0;color:var(--muted);padding:8px 3px}nav .active{color:var(--gold);box-shadow:0 2px var(--gold)}.wallet{margin-left:auto;color:var(--gold);white-space:nowrap}main{max-width:1250px;margin:auto;padding:32px 4vw}.heading,.stat,.numbers{display:flex;align-items:center;justify-content:space-between}.heading{margin-bottom:20px}small{color:var(--gold);letter-spacing:.16em;font-size:12px}h1{font-size:clamp(30px,4vw,44px);line-height:1.15;margin:7px 0}.layout{display:grid;grid-template-columns:minmax(0,2.55fr) minmax(230px,1fr);gap:20px}.scene{position:relative;overflow:hidden;border-radius:12px;border:1px solid #677568;background:#254442}.scene canvas{width:100%;display:block;image-rendering:pixelated}.sceneLabel,#petBtn{position:absolute;background:#112221d9;color:#fff1cd;border:1px solid #74837577;padding:5px 12px;border-radius:40px;font-size:13px}.sceneLabel{top:14px;left:15px}#petBtn{bottom:12px;right:14px}#bubble{position:absolute;left:50%;bottom:35%;transform:translateX(-50%);background:#142420e8;border-radius:8px;font-size:13px;padding:5px 12px;white-space:nowrap;pointer-events:none}#bubble:empty{display:none}aside,.card{background:linear-gradient(145deg,#23332c,#182622);border:1px solid var(--line);border-radius:10px}aside{padding:22px}h2{margin:6px 0;font-size:25px}p,.numbers,li,footer{color:var(--muted)}.stat{margin:15px 0 8px}.stat b{color:var(--gold)}.numbers{font-size:12px}.bar{height:7px;background:#101c19;overflow:hidden;border-radius:10px;margin:9px 0}.bar i{display:block;background:#b9cb89;height:100%;transition:width .35s}h3{font-size:20px;margin:22px 0 10px}ol{padding:0;list-style:none;margin:0}li{border-top:1px solid var(--line);padding:8px 0;font-size:13px}.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(145px,1fr));gap:10px}.card{padding:14px;text-align:left;display:flex;flex-direction:column;gap:5px}.card b{font: bold 18px "Songti SC",serif}.card span{color:var(--muted);font-size:13px}.card em{color:var(--gold);font-size:12px;font-style:normal;margin-top:auto}.note{font-size:13px;margin:8px 0 12px}footer{text-align:right;font-size:12px;margin-top:18px}dialog{border:1px solid #66705a;border-radius:12px;background:#1b2e27;color:var(--ink);padding:25px}dialog::backdrop{background:#091412bf}dialog button{display:block;width:100%;margin-top:10px}@media(max-width:760px){header{gap:12px;flex-wrap:wrap;padding:12px 16px}.brand{font-size:18px}nav{order:3;width:100%;justify-content:space-around}.layout{grid-template-columns:1fr}main{padding:20px 14px}.grid{grid-template-columns:repeat(2,1fr)}aside{padding:16px}.scene canvas{min-height:190px;object-fit:cover}}
+main{max-width:1560px;padding:22px 3vw}.scene{isolation:isolate}.scene #art{width:100%;height:clamp(390px,57vh,680px);image-rendering:auto;touch-action:none}.scene #map{position:absolute;right:14px;top:14px;width:100px;height:100px;min-height:0;image-rendering:auto;border:1px solid #edd7a177;border-radius:50%;background:#142927d9}#labels,#veil,#controls{position:absolute;inset:0;pointer-events:none}#labels span{position:absolute;transform:translate(-50%,-100%);background:#172b2cd9;border:1px solid #dacba066;border-radius:5px;padding:2px 7px;font-size:11px;color:#fff3cc;white-space:nowrap}#controls{inset:auto 12px 12px;display:flex;align-items:end;justify-content:space-between;gap:4px}#controls button{pointer-events:auto;font-size:13px;background:#182a28e8;touch-action:none}#commands{display:flex;gap:5px}#interact:not(:disabled){border-color:#ebc684;color:#ffe6ac}#pad{display:grid;grid-template-columns:repeat(3,32px);gap:2px}#pad button{padding:3px 0}#pad button:first-child{grid-column:2}#pad button:nth-child(2){grid-column:1}#veil{z-index:3;display:grid;place-items:center;color:white;font:bold 32px "Songti SC",serif;letter-spacing:.2em;opacity:0;background:radial-gradient(circle,#e3ffe7 2%,#4aa698 25%,#264b51 60%,#112924)}#veil.travel{animation:portal 1.6s both}@keyframes portal{0%{opacity:0;clip-path:circle(0%)}40%,62%{opacity:1;clip-path:circle(100%)}100%{opacity:0;clip-path:circle(110%)}}#bubble{bottom:23%;white-space:normal;max-width:85%;text-align:center}.sceneLabel{max-width:60%;font-size:12px}.scene.battling #controls,.scene.battling #map{display:none}.hp{height:8px;border-radius:4px;background:#111e1d;overflow:hidden}.hp i{display:block;height:100%;background:#91c998;transition:width .3s}.vitals{display:grid;grid-template-columns:1fr 1fr;gap:16px}.vitals label{font-size:13px}.vitals label:last-child i{background:#daa174}.grid button{min-height:62px}#bookBtn{border:0;background:none;margin-left:auto}header{gap:18px}.wallet{margin-left:0}#book{max-width:380px}#book button span{display:block;font-size:12px}.heading{margin-bottom:12px}@media(max-width:760px){.scene #map{width:75px;height:75px}.scene #art{height:50vh;min-height:340px}.layout{gap:10px}.heading{margin-top:0}#commands button{padding:6px 8px}.sceneLabel{left:8px;top:8px}}
+#pursuit{position:absolute;top:49px;left:14px;background:#4b2e31ed;border:1px solid #deaa78;border-radius:6px;padding:5px 10px;color:#ffdeaa;font-size:12px;max-width:70%;pointer-events:none}.scene #art{height:clamp(410px,62vh,710px)}.sceneLabel{background:#253c38de}#interact{max-width:260px}@media(max-width:640px){.scene #art{height:52vh}#pursuit{max-width:65%;font-size:11px}#interact{max-width:162px}}
+.roomHead{display:flex;gap:8px;justify-content:space-between;align-items:center}.roomHead h3{margin:0}.roomHead span{font-size:12px;color:var(--gold)}#roomUI{margin-bottom:18px}#roomMessages{height:84px;overflow:auto;margin:8px 0;background:#13201c;border-radius:5px;padding:5px 8px}#roomMessages p{font-size:13px;margin:1px 0;overflow-wrap:anywhere}#chatForm{display:flex;gap:5px}#chatForm input{min-width:0;flex:1}#roomUI input,#joinForm input,#joinForm select{background:#142420;border:1px solid var(--line);color:var(--ink);padding:8px;border-radius:6px;font:inherit}#joinForm label{display:grid;gap:4px;margin:10px 0}#joinForm{width:min(280px,70vw)}.peerLabel{position:absolute;transform:translate(-50%,-100%);color:white;background:#26453de8;padding:2px 6px;border-radius:4px;max-width:180px;overflow-wrap:anywhere;font-size:12px;text-align:center;pointer-events:none}
+
+/* ---- RO 式明亮卡通 UI（覆盖深色主题） ---- */
+:root{color-scheme:light;--bg:#eaf6e9;--panel:#fffdf4;--line:#d8c9a3;--ink:#4a3a2a;--muted:#8a7a62;--gold:#c98a2e}
+body{background:linear-gradient(180deg,#cdeefb 0,#eaf6e9 240px,#f4ecd8 100%);color:var(--ink)}
+header{background:#fffdf4ee;border-bottom:3px solid #e8d9ae;box-shadow:0 2px 10px #7a9a5a22}
+.brand b{background:#e86a5a;border-color:#fff3dc}
+button{background:#fffdf4;border:2px solid var(--line);border-radius:12px;color:var(--ink);box-shadow:0 2px 0 #d8c9a3}
+button:hover,button:focus-visible{border-color:#e8a13c;color:#a86a14;background:#fff6dc}
+.scene{border:3px solid #fffdf4;border-radius:18px;box-shadow:0 10px 28px #5a7a4a33;background:#a8dcf2}
+aside,.card{background:#fffdf4;border:2px solid var(--line);border-radius:16px;box-shadow:0 4px 14px #7a9a5a1f}
+.card:hover{border-color:#e8a13c}
+.sceneLabel{background:#fffdf4e8;color:#5a4632;border:2px solid #e8d9ae;font-weight:600}
+#labels span{background:#fffdf4e6;color:#5a4632;border:1.5px solid #e8d9ae;border-radius:20px;font-weight:600;box-shadow:0 2px 6px #0002}
+.peerLabel{background:#fffdf4;color:#4a3a2a;border:2px solid #8fd0c8;border-radius:14px;font-weight:600}
+#bubble{background:#fffdf4;color:#4a3a2a;border:2px solid #e8d9ae;border-radius:16px;font-weight:600;box-shadow:0 4px 12px #0002}
+#controls button{background:#fffdf4e8}
+#interact:not(:disabled){border-color:#e8a13c;color:#a86a14;background:#fff0c8}
+.scene #map{border:3px solid #fffdf4;background:#7ec85ed9;box-shadow:0 4px 12px #0003}
+.bar{background:#efe4c8}.bar i{background:linear-gradient(90deg,#8fd07a,#57b84e)}
+.hp{background:#efe4c8}.hp i{background:#57b84e}.vitals label:last-child i{background:#f28a6a}
+dialog{background:#fffdf4;border:3px solid #e8d9ae;border-radius:18px;color:var(--ink)}
+dialog::backdrop{background:#4a6a8a66}
+#roomMessages{background:#f6efda}
+#roomUI input,#joinForm input,#joinForm select{background:#fff;border:2px solid var(--line);color:var(--ink);border-radius:10px}
+#pursuit{background:#fff0e0;border:2px solid #e8a13c;color:#8a5a14}
+small{color:#c98a2e}
+/* 界面扩大 */
+main{max-width:1880px;padding:14px 1.6vw}
+.layout{grid-template-columns:minmax(0,3.4fr) minmax(240px,1fr);gap:14px}
+.scene #art{height:clamp(520px,76vh,940px)}
+.heading{margin-bottom:8px}
+h1{font-size:clamp(26px,3vw,38px)}
+
+/* RO 粉彩 UI：淡蓝白面板 + 长春花蓝标题 + 藏青描边 */
+aside,.card{background:linear-gradient(180deg,#f4f9ff,#e4f0fc);border:1.5px solid #3a4a7a;color:#2a3455}
+aside h2,h3{color:#3a4a9a}
+.card b{color:#2a3455}.card span{color:#5a6a8a}.card em{color:#c96a4a}
+p,.numbers,li{color:#5a6a8a}
+button{background:#eef5ff;border:1.5px solid #3a4a7a;color:#2a3455}
+button:hover{border-color:#7a8ad8;background:#fff}
+header{background:linear-gradient(90deg,#8a9ae8,#b8c8f8);border-bottom:2px solid #3a4a7a}
+.brand{color:#fff}.wallet{color:#fff8e0}
+body{background:linear-gradient(180deg,#b8e4f8,#e8f6e8)}
+h1{color:#2a4a7a}
+
+
+/* RO UI 精修：圆角描边+条纹列表+标题栏 */
+aside h2,h3{background:linear-gradient(90deg,#8a9ae8,#b8c8f8);color:#fff;padding:5px 12px;border-radius:10px;border:1.5px solid #3a4a7a;text-shadow:0 1px 2px #3a4a7a66}
+.card{border-radius:14px;box-shadow:0 3px 0 #b8c8e8}
+.card:hover{transform:translateY(-1px)}
+li:nth-child(even){background:#eaf2ff88;border-radius:8px}
+.scene{border:3px solid #3a4a7a;border-radius:20px;box-shadow:0 12px 32px #3a5a8a33}
+#labels span{border:1.5px solid #3a4a7a;background:#ffffffe8;color:#2a3455}
+.sceneLabel{border:2px solid #3a4a7a;background:#ffffffe8;color:#2a3455}
+
+/* 第9轮 RO 色彩校准+UI精细：原全屏 filter:saturate/contrast/brightness 每帧走合成器全屏 pass，
+   是卡顿主因之一，已移除；饱和/明亮改由 scene.js 的 ACES 曝光+暖阳在 renderer 内完成（零额外 pass） */
+.scene #art{filter:none}
+button{border-radius:12px;box-shadow:0 2px 0 #b8c8e8;transition:all .15s}
+button:active{transform:translateY(1px);box-shadow:none}
+.wallet{background:#ffffff33;border:1.5px solid #ffffff88;border-radius:999px;padding:3px 14px}
+#place,.sceneLabel{box-shadow:0 3px 10px #3a5a8a33;font-weight:700}
+::-webkit-scrollbar{width:9px}::-webkit-scrollbar-thumb{background:#a8b8e8;border-radius:99px;border:2px solid #e4f0fc}
+aside{border-radius:18px;box-shadow:0 10px 28px #3a5a8a26}
+
+/* 游戏画面内弹窗：购买地皮/豪宅、开发、换装（overlay 在 scene 区，不在右侧面板）
+   中式 RO 风：宣纸底 + 深木框 + 金边双线 + 朱红印章点缀；纯展示层，不涉机制 */
+#sceneDialog{position:absolute;inset:0;z-index:6;display:flex;align-items:center;justify-content:center;padding:18px;
+  background:radial-gradient(ellipse at 50% 42%,#3a2c1c33,#1c2a3a8c 78%);backdrop-filter:blur(2px) saturate(1.05);
+  animation:dlgVeil .22s ease-out both}
+#sceneDialog[hidden]{display:none}
+@keyframes dlgVeil{from{opacity:0}to{opacity:1}}
+@keyframes dlgPop{from{opacity:0;transform:translateY(14px) scale(.965)}to{opacity:1;transform:none}}
+@keyframes dlgRise{from{opacity:0;transform:translateY(10px)}to{opacity:1;transform:none}}
+.sceneDialogCard{position:relative;display:flex;flex-direction:column;width:min(600px,96%);max-height:92%;
+  padding:14px 16px 16px;color:#4a3826;border-radius:14px;
+  /* 宣纸：暖白底 + 纤维斑点 + 四角晕染 */
+  background:
+    radial-gradient(ellipse 120% 90% at 50% 0%,#fffdf2 0%,transparent 55%),
+    radial-gradient(circle at 12% 88%,#e8d5a855,transparent 42%),
+    radial-gradient(circle at 88% 12%,#e8d5a844,transparent 40%),
+    radial-gradient(#c9b18326 1px,transparent 1.4px),
+    linear-gradient(180deg,#fbf3dc,#f5e8c8);
+  background-size:auto,auto,auto,9px 9px,auto;
+  /* 木框 + 金边 */
+  border:3px solid #6b4a2c;
+  box-shadow:0 18px 44px #14202e88,0 4px 12px #14202e55,
+    inset 0 0 0 2px #d9b96a,inset 0 0 0 5px #8a6238,inset 0 0 34px #c9a35c33;
+  animation:dlgPop .28s cubic-bezier(.2,1.25,.35,1) both}
+/* 内框金线 + 四角回纹（伪元素固定，不随正文滚动） */
+.sceneDialogCard::before{content:"";position:absolute;inset:8px;border:1.5px solid #c9a35c88;border-radius:9px;pointer-events:none}
+.sceneDialogCard::after{content:"";position:absolute;inset:5px;pointer-events:none;border-radius:11px;
+  background:
+    linear-gradient(#b8913f,#b8913f) left 0 top 0/22px 2.5px,linear-gradient(#b8913f,#b8913f) left 0 top 0/2.5px 22px,
+    linear-gradient(#b8913f,#b8913f) right 0 top 0/22px 2.5px,linear-gradient(#b8913f,#b8913f) right 0 top 0/2.5px 22px,
+    linear-gradient(#b8913f,#b8913f) left 0 bottom 0/22px 2.5px,linear-gradient(#b8913f,#b8913f) left 0 bottom 0/2.5px 22px,
+    linear-gradient(#b8913f,#b8913f) right 0 bottom 0/22px 2.5px,linear-gradient(#b8913f,#b8913f) right 0 bottom 0/2.5px 22px;
+  background-repeat:no-repeat}
+/* 标题木牌匾 */
+.sceneDialogHead{position:relative;display:flex;align-items:center;justify-content:center;gap:12px;
+  margin:2px 6px 12px;padding:9px 46px;border-radius:9px;
+  background:linear-gradient(180deg,#8a5f36,#6b4525 55%,#59391e);
+  border:2px solid #4e3319;box-shadow:inset 0 1px 0 #d9b96a99,inset 0 -8px 14px #00000033,0 3px 8px #6b4a2c44}
+.sceneDialogHead::before,.sceneDialogHead::after{content:"◆";color:#d9b96a;font-size:10px;text-shadow:0 1px 2px #0008}
+.sceneDialogHead h2{margin:0;padding:0;background:none;border:0;box-shadow:none;text-align:center;
+  font:700 21px/1.3 Georgia,"Songti SC","STSong",serif;letter-spacing:.14em;color:#ffe9b8;
+  text-shadow:0 1px 0 #3c2712,0 2px 6px #0009}
+#sceneDialogClose{position:absolute;right:7px;top:50%;transform:translateY(-50%);flex:none;width:32px;height:32px;padding:0;
+  border-radius:50%;font-weight:700;font-size:14px;color:#fff3dc;
+  background:radial-gradient(circle at 35% 30%,#d96a52,#b23a2a 70%);border:2px solid #ffe9b8;
+  box-shadow:0 2px 6px #0006,inset 0 1px 0 #ffffff66;transition:transform .15s,filter .15s}
+#sceneDialogClose:hover{filter:brightness(1.12);transform:translateY(-50%) rotate(90deg)}
+#sceneDialogClose:focus-visible{outline:3px solid #ffe9b8;outline-offset:2px}
+#sceneDialogBody{overflow-y:auto;padding:2px 6px 4px;scrollbar-width:thin;scrollbar-color:#c9a35c #f0e2c0}
+#sceneDialogBody::-webkit-scrollbar{width:8px}
+#sceneDialogBody::-webkit-scrollbar-thumb{background:#c9a35c;border:2px solid #f5e8c8}
+/* 说明 + 余额行 */
+.dlgMeta{display:flex;align-items:flex-start;gap:12px;margin:0 2px 12px}
+.dlgIntro{flex:1;margin:2px 0 0;color:#6a5638;font-size:13.5px;line-height:1.65}
+.dlgIntro b{color:#8a5a14}
+.dlgWallet{flex:none;display:inline-flex;align-items:center;gap:6px;padding:5px 13px 5px 9px;border-radius:999px;
+  background:linear-gradient(180deg,#fff8e2,#f3dfae);border:1.5px solid #c9a35c;color:#7a5410;
+  font-size:12.5px;box-shadow:inset 0 1px 0 #fff,0 2px 5px #6b4a2c2a;white-space:nowrap}
+.dlgWallet b{font-size:15px;color:#9a6410;font-variant-numeric:tabular-nums}
+.dlgCoin{display:inline-grid;place-items:center;width:18px;height:18px;border-radius:50%;font-style:normal;font-size:10px;
+  color:#fff8dc;background:radial-gradient(circle at 35% 30%,#f2cd72,#c98a2e 72%);border:1px solid #9a6410;
+  box-shadow:inset 0 0 0 2px #ffe9b866,0 1px 2px #6b4a2c55}
+.dlgChips{display:flex;flex-wrap:wrap;gap:6px;margin:0 2px 12px}
+.dlgChip{padding:2px 11px;border-radius:999px;font-size:12px;color:#6a7a4a;
+  background:#eef3da;border:1.5px solid #b9c98e}
+.dlgChip--lock{color:#8a5a3a;background:#f7ead2;border-color:#d9b96a}
+.dlgHint{display:flex;align-items:center;gap:9px;margin:0 2px 12px;padding:8px 13px;border-radius:10px;
+  font-size:13px;color:#6a5638;background:#fff8e288;border:1.5px dashed #c9a35c}
+.dlgHint--ready{color:#4a6a2a;background:#e9f4d4;border:1.5px solid #8fbc5e;font-weight:600}
+.dlgDots{display:inline-flex;gap:4px;flex:none}
+.dlgDots i{width:11px;height:11px;border-radius:3px;background:#e3d3ac;border:1.5px solid #c9a35c}
+.dlgDots i.on{background:linear-gradient(180deg,#a8d47a,#6fa843);border-color:#4a7a2a}
+/* 卡片网格 */
+#sceneDialogBody .dlgGrid{display:grid;grid-template-columns:repeat(auto-fit,minmax(148px,1fr));gap:11px}
+#sceneDialogBody .dlgGrid--look{grid-template-columns:repeat(3,1fr)}
+#sceneDialogBody .dlgGrid--one{grid-template-columns:1fr}
+.dlgCard{position:relative;display:flex;flex-direction:column;align-items:center;gap:3px;text-align:center;
+  padding:16px 12px 12px;border-radius:13px;color:#4a3826;cursor:pointer;
+  background:linear-gradient(180deg,#fffdf4,#faf0d4);border:2px solid #d9c08a;
+  box-shadow:0 3px 0 #d9c08a,0 6px 14px #6b4a2c1f;
+  transition:transform .16s,border-color .16s,box-shadow .16s,filter .16s;
+  animation:dlgRise .32s ease-out both}
+.dlgGrid .dlgCard:nth-child(2){animation-delay:.05s}.dlgGrid .dlgCard:nth-child(3){animation-delay:.1s}
+.dlgGrid .dlgCard:nth-child(4){animation-delay:.15s}.dlgGrid .dlgCard:nth-child(5){animation-delay:.2s}
+.dlgCard:hover:not(:disabled){transform:translateY(-3px);border-color:#c98a2e;background:linear-gradient(180deg,#fffef8,#fdf3d2);
+  box-shadow:0 6px 0 #c9a35c,0 12px 22px #6b4a2c33}
+.dlgCard:active:not(:disabled){transform:translateY(1px);box-shadow:0 1px 0 #c9a35c}
+.dlgCard:focus-visible{outline:3px solid #c98a2e;outline-offset:2px}
+.dlgCard:disabled{cursor:default}
+.dlgCard.is-poor{filter:saturate(.45);opacity:.78}
+.dlgCard.is-poor:hover{transform:none}
+.dlgTag{position:absolute;top:-9px;right:10px;padding:1px 10px;border-radius:999px;font-size:11px;font-weight:700;letter-spacing:.08em;
+  color:#fff3dc;background:linear-gradient(180deg,#c94f38,#a83224);border:1.5px solid #ffe9b8;box-shadow:0 2px 5px #6b2a1c55;z-index:1}
+.dlgTag--gold{background:linear-gradient(180deg,#d9a83c,#b87e1e)}
+.dlgIcon{display:grid;place-items:center;width:66px;height:66px;margin-bottom:3px;border-radius:50%;
+  background:radial-gradient(circle at 50% 32%,#fffdf4,#f0dfb2 78%);border:2px solid #d9b96a;
+  box-shadow:inset 0 0 0 3px #fff8e2,inset 0 -8px 14px #c9a35c33,0 3px 8px #6b4a2c2a}
+.dlgIcon svg{width:46px;height:46px;display:block}
+.dlgCard--wide{flex-direction:row;text-align:left;gap:15px;padding:15px 18px}
+.dlgCard--wide .dlgIcon{flex:none;width:76px;height:76px;margin:0}
+.dlgCard--wide .dlgIcon svg{width:54px;height:54px}
+.dlgMain{display:flex;flex-direction:column;align-items:center;gap:3px;width:100%;min-width:0}
+.dlgCard--wide .dlgMain{flex:1;align-items:stretch;gap:2px}
+.dlgName{font:700 17px/1.35 Georgia,"Songti SC","STSong",serif;letter-spacing:.06em;color:#5a4020}
+.dlgDesc{font-size:12.5px;line-height:1.55;color:#8a7550}
+.dlgFoot{display:flex;align-items:center;justify-content:center;gap:9px;margin-top:auto;padding-top:8px;width:100%}
+.dlgCard--wide .dlgFoot{justify-content:flex-start}
+.dlgPrice{display:inline-flex;align-items:center;gap:5px;font-weight:700;font-size:15px;color:#9a6410;font-variant-numeric:tabular-nums}
+.dlgPrice small{font-size:11.5px;font-weight:600;color:#b08a4a;letter-spacing:.05em}
+.dlgAct{padding:3px 14px;border-radius:999px;font-size:12.5px;font-weight:700;letter-spacing:.1em;color:#fff8dc;
+  background:linear-gradient(180deg,#7ab85a,#4f8f38);border:1.5px solid #3a6e28;box-shadow:0 2px 0 #3a6e28,inset 0 1px 0 #ffffff55}
+.dlgCard:hover:not(:disabled) .dlgAct{filter:brightness(1.1)}
+.dlgShort{margin-top:6px;padding:2px 11px;border-radius:999px;font-size:12px;font-weight:700;color:#a83224;
+  background:#fbe9e2;border:1.5px solid #e0a08e;font-variant-numeric:tabular-nums}
+.dlgFree{padding:3px 14px;border-radius:999px;font-size:12.5px;font-weight:700;letter-spacing:.1em;color:#fff8dc;
+  background:linear-gradient(180deg,#d9a83c,#b87e1e);border:1.5px solid #8a5f10;box-shadow:0 2px 0 #8a5f10,inset 0 1px 0 #ffffff55}
+/* 换衣选中态：金环 + 朱红印章 + 造型色晕 */
+.dlgCard--look .dlgIcon{width:74px;height:74px}
+.dlgCard--look .dlgIcon svg{width:56px;height:56px}
+.dlgCard.is-current{border-color:#c98a2e;background:linear-gradient(180deg,#fffbe9,#fbeec4);
+  box-shadow:0 0 0 2px #f2cd72,0 4px 0 #c9a35c,0 10px 20px #b87e1e33;cursor:default}
+.dlgCard.is-current .dlgIcon{border-color:#c98a2e;box-shadow:0 0 0 3px #f2cd72aa,inset 0 0 0 3px #fff8e2,0 4px 10px #b87e1e44}
+.dlgSeal{position:absolute;top:9px;left:9px;display:grid;place-items:center;width:25px;height:25px;border-radius:6px;
+  font:700 14px "Songti SC",serif;color:#fff3dc;background:linear-gradient(180deg,#c94f38,#a83224);
+  border:1.5px solid #ffe9b8;box-shadow:0 2px 5px #6b2a1c55;transform:rotate(-7deg)}
+.dlgNow{padding:3px 14px;border-radius:999px;font-size:12.5px;font-weight:700;letter-spacing:.1em;color:#8a5f10;
+  background:#fbeec4;border:1.5px solid #c98a2e}
+/* 已开发信息卡（无按钮） */
+.dlgInfo{display:flex;align-items:center;gap:15px;padding:15px 18px;border-radius:13px;
+  background:linear-gradient(180deg,#fffdf4,#faf0d4);border:2px solid #b9c98e;box-shadow:0 3px 0 #b9c98e;
+  animation:dlgRise .32s ease-out both}
+.dlgInfo .dlgIcon{flex:none;width:66px;height:66px;margin:0;border-color:#b9c98e}
+.dlgInfo p{margin:0;color:#6a5638;font-size:13.5px;line-height:1.65}
+.dlgInfo b{color:#4a6a2a}
+/* 移动端 */
+@media(max-width:640px){
+  #sceneDialog{padding:10px}
+  .sceneDialogCard{width:100%;max-height:94%;padding:11px 10px 13px}
+  .sceneDialogHead{margin:0 2px 10px;padding:8px 40px}
+  .sceneDialogHead h2{font-size:17px;letter-spacing:.08em}
+  #sceneDialogBody{padding:2px 3px 3px}
+  .dlgMeta{flex-direction:column;gap:7px}
+  .dlgWallet{align-self:flex-start}
+  #sceneDialogBody .dlgGrid{grid-template-columns:repeat(2,1fr);gap:9px}
+  #sceneDialogBody .dlgGrid--one{grid-template-columns:1fr}
+  #sceneDialogBody .dlgGrid--look{grid-template-columns:repeat(3,1fr);gap:7px}
+  .dlgCard{padding:13px 7px 10px}
+  .dlgIcon{width:54px;height:54px}.dlgIcon svg{width:38px;height:38px}
+  .dlgCard--look .dlgIcon{width:56px;height:56px}.dlgCard--look .dlgIcon svg{width:43px;height:43px}
+  .dlgName{font-size:14.5px}.dlgDesc{font-size:11.5px}
+  .dlgFoot{flex-direction:column;gap:5px;padding-top:6px}
+  .dlgCard--wide{gap:11px;padding:13px 13px}
+  .dlgCard--wide .dlgIcon{width:60px;height:60px}.dlgCard--wide .dlgIcon svg{width:43px;height:43px}
+  .dlgCard--wide .dlgFoot{flex-direction:row;flex-wrap:wrap}
+  .dlgSeal{width:21px;height:21px;font-size:12px;top:6px;left:6px}
+  .dlgTag{right:6px;font-size:10px;padding:0 8px}
+}
+@media(prefers-reduced-motion:reduce){
+  #sceneDialog,.sceneDialogCard,.dlgCard,.dlgInfo{animation:none}
+  .dlgCard,#sceneDialogClose{transition:none}
+}
+
+/* 战斗画布（battle.js 俯视角双摇杆）：覆盖 .scene，入场淡入；手感特效全在 canvas 内绘制 */
+.scene #battleCanvas{position:absolute;inset:0;width:100%;height:100%;z-index:6;display:none;border-radius:inherit;touch-action:none;cursor:crosshair;background:#2c3a34;image-rendering:auto}
+.scene #battleCanvas.on{display:block;animation:battleFadeIn .35s ease-out}
+.scene.battling #battleCanvas{box-shadow:inset 0 0 0 2px #ffd16655}
+@keyframes battleFadeIn{from{opacity:0}to{opacity:1}}
+@media (prefers-reduced-motion:reduce){.scene #battleCanvas.on{animation:none}}
+
+/* 第30轮 高台观景过场 UI：电影黑边+字幕+跳过+进度（scene.js 注入 overlay） */
+.vistaOverlay{position:absolute;inset:0;z-index:4;pointer-events:none;overflow:hidden}
+.vistaBar{position:absolute;left:0;right:0;height:7.5%;background:linear-gradient(180deg,#10181add,#10181a99);animation:vistaBarIn .8s ease both}
+.vistaBar.top{top:0}.vistaBar.bottom{bottom:0;transform:scaleY(-1)}
+@keyframes vistaBarIn{from{height:0}to{height:7.5%}}
+.vistaCaption{position:absolute;left:50%;bottom:9.5%;transform:translateX(-50%);color:#fff6e0;font:600 clamp(15px,2.4vw,24px) "Songti SC","STSong",serif;letter-spacing:.22em;text-shadow:0 2px 10px #000c,0 0 2px #000;white-space:nowrap;animation:vistaCapIn .6s ease both}
+@keyframes vistaCapIn{from{opacity:0;transform:translate(-50%,8px)}to{opacity:1;transform:translate(-50%,0)}}
+.vistaSkip{position:absolute;bottom:9.5%;right:14px;pointer-events:auto;background:#10181ab8;color:#ffe9bb;border:1px solid #e8d9ae88;border-radius:999px;padding:6px 14px;font-size:13px;letter-spacing:.08em}
+.vistaSkip:hover{border-color:#ffe2aa;color:#fff3d0}
+.vistaProgress{position:absolute;left:0;right:0;bottom:0;height:3px;background:#ffffff22}
+.vistaProgress i{display:block;height:100%;width:0;background:linear-gradient(90deg,#e8b64c,#f6a8c0)}
+@media (prefers-reduced-motion:reduce){.vistaBar,.vistaCaption{animation:none}}
+
+.scene.vistaing #controls,.scene.vistaing #map,.scene.vistaing #place,.scene.vistaing #sceneMenu{display:none}
+
+/* 第31轮 地图/系统/养成进度/做饭动画 */
+#mapBtn,#systemBtn{border:0;background:none;color:#fff;font-weight:700}
+.scene #map{cursor:pointer}
+.townMapWrap{margin:4px 0 8px}
+#townMap,#bigMap{width:100%;height:auto;display:block;border:2px solid #3a4a7a;border-radius:14px;background:#e9f2d8;cursor:pointer}
+.poiList{display:flex;flex-wrap:wrap;gap:6px;margin:8px 0}
+.poiList button{padding:5px 10px;font-size:12.5px;border-radius:999px}
+.poiList button.is-here{border-color:#c94f38;background:#ffe9dc;color:#a83224;font-weight:700}
+.poiDetail{font-size:13px;color:#5a6a8a;background:#fffdf4;border:1.5px dashed #c9a35c;border-radius:10px;padding:8px 11px;margin:6px 0}
+.growRow{margin:8px 0;font-size:13px;color:#3a4a6a}
+.growRow .growHead{display:flex;justify-content:space-between;gap:8px}
+.growBar{height:10px;border-radius:99px;background:#efe4c8;border:1px solid #d8c9a3;overflow:hidden;margin-top:3px}
+.growBar i{display:block;height:100%;background:linear-gradient(90deg,#a8d47a,#57b84e);border-radius:99px;transition:width .6s}
+.growBar.ready i{background:linear-gradient(90deg,#f2cd72,#e8a13c)}
+.sysSec{margin:0 2px 14px;color:#5a4632;font-size:13.5px;line-height:1.7}
+.sysSec h4{margin:0 0 6px;font:700 16px Georgia,"Songti SC",serif;color:#7a5410;letter-spacing:.08em}
+.sysSec ul{margin:0;padding-left:18px}
+.sysSec li{border:0;padding:2px 0;color:#5a4632;font-size:13.5px;background:none}
+.sysSec b{color:#8a5a14}
+#cookFx{position:absolute;left:50%;bottom:5%;transform:translateX(-50%);z-index:5;display:flex;flex-direction:column;align-items:center;gap:5px;padding:8px 18px 9px;border-radius:999px;background:#fffdf4d9;border:1.5px solid #c9a35c;box-shadow:0 6px 18px #14202e44;color:#7a5410;font-size:14px}
+#cookFx .cookPot{display:none} /* 第40轮 动画在 3D 场景里演，CSS 锅退场不挡画面 */
+#cookFx[hidden]{display:none}
+.cookPot{position:relative;width:74px;height:58px}
+.potBody{position:absolute;left:7px;bottom:0;width:60px;height:34px;border-radius:8px 8px 26px 26px;background:linear-gradient(180deg,#8a6238,#6b4525);border:2px solid #4e3319}
+.potBody::before{content:"";position:absolute;left:-4px;right:-4px;top:-9px;height:11px;border-radius:99px;background:linear-gradient(180deg,#d9b96a,#b87e1e);border:1.5px solid #8a5f10}
+.steam{position:absolute;bottom:38px;width:9px;height:26px;border-radius:99px;background:linear-gradient(180deg,transparent,#ffffffcc,transparent);animation:steamUp 1.1s ease-in-out infinite}
+.steam.s1{left:20px}.steam.s2{left:33px;animation-delay:.35s}.steam.s3{left:46px;animation-delay:.7s}
+@keyframes steamUp{0%{transform:translateY(7px) scaleY(.6);opacity:0}45%{opacity:1}100%{transform:translateY(-13px) scaleY(1.15);opacity:0}}
+.cookBar{width:150px;height:8px;border-radius:99px;background:#efe4c8;overflow:hidden;border:1px solid #d8c9a3}
+.cookBar i{display:block;height:100%;width:0;background:linear-gradient(90deg,#f2cd72,#e86a5a)}
+@media(prefers-reduced-motion:reduce){.steam{animation:none}}
+
+/* 第31轮 钓鱼提示：等待/上钩震动（与判定窗口同步） */
+#fishFx{position:absolute;left:50%;bottom:24%;transform:translateX(-50%);z-index:5;display:flex;flex-direction:column;align-items:center;gap:6px;padding:10px 20px;border-radius:999px;background:#fffdf4ee;border:2px solid #7fb6c9;color:#1d5f78;font-weight:700;box-shadow:0 8px 22px #14202e44}
+#fishFx[hidden]{display:none}
+#fishFx.bite{border-color:#e86a5a;color:#a83224;animation:fishShake .12s linear infinite}
+@keyframes fishShake{0%{transform:translateX(-50%) translateY(0)}25%{transform:translateX(calc(-50% + 2px)) translateY(-1px)}50%{transform:translateX(-50%) translateY(1px)}75%{transform:translateX(calc(-50% - 2px)) translateY(-1px)}100%{transform:translateX(-50%) translateY(0)}}
+.fishBar{width:150px;height:8px;border-radius:99px;background:#dceef4;overflow:hidden;border:1px solid #7fb6c9}
+.fishBar i{display:block;height:100%;width:100%;background:linear-gradient(90deg,#7fd8e8,#e86a5a)}
+@media(prefers-reduced-motion:reduce){#fishFx.bite{animation:none}}
+.idxRow{margin:4px 0;font-size:13px}
+.idxRow .growBar{margin-top:2px}
+
+/* 第33轮 主体小地图(新城镇地图)+场景菜单栏+多tab弹窗；右侧只留状态进度条 */
+.scene #map{width:170px;height:124px;border-radius:14px;border:2px solid #3a4a7acc;box-shadow:0 6px 18px #14202e44;background:#e9f2d8}
+#sceneMenu{position:absolute;top:14px;left:50%;transform:translateX(-50%);z-index:4;display:flex;gap:4px;padding:4px;border-radius:999px;background:#fffdf4e6;border:1.5px solid #c9a35c;box-shadow:0 6px 18px #14202e33}
+#sceneMenu button{border:0;background:transparent;color:#5a4632;font-weight:700;font-size:13px;padding:5px 13px;border-radius:999px}
+#sceneMenu button:hover,#sceneMenu button:focus-visible{background:#f2e3bb;color:#7a5410}
+.scene.battling #sceneMenu{display:none}
+.menuTabs{display:flex;flex-wrap:wrap;gap:6px;margin:0 0 12px;padding-bottom:10px;border-bottom:1.5px dashed #c9a35c88}
+.menuTabs button{padding:6px 14px;border-radius:999px;font-size:13.5px;font-weight:700;color:#5a6a8a;background:#fffdf4;border:1.5px solid #c9a35c88}
+.menuTabs button.active{background:#a83224;border-color:#a83224;color:#fff8ec}
+.menuTabBody{min-height:180px}
+@media(max-width:760px){.scene #map{width:118px;height:86px}#sceneMenu{top:auto;bottom:64px}#sceneMenu button{padding:4px 9px;font-size:12px}}
+/* 第35轮 大地图放大 + 农田逐格播种 */
+.sceneDialogCard.mapCard{width:min(1020px,98.5%);max-height:96%}
+.mapCard #bigMap{width:100%;height:auto}
+.mapCard .poiList button{font-size:14px;padding:7px 13px}
+.mapCard .poiDetail{font-size:14.5px}
+.farmCells{display:grid;grid-template-columns:repeat(3,minmax(92px,1fr));gap:8px;justify-content:center;margin:12px auto;max-width:430px}
+.farmCell{padding:16px 4px;font-size:15px;border-radius:11px;background:#fdf6e0;color:#5a4632;border:2px solid #d9c49a}
+.farmCell.sowable{border-color:#7ab85a;background:#eef7dc;box-shadow:0 0 0 2px #7ab85a44}
+.farmCell.ripe{border-color:#e8a83a;background:#fff3d0;font-weight:700}
+#sceneDialog:has(.mapCard){position:fixed;inset:0;z-index:60;background:rgba(38,32,24,.45)}
+.sceneDialogCard.mapCard{width:min(1080px,96vw);max-height:96vh}
+
+.trustBar i{background:linear-gradient(90deg,#f6a8c0,#e86a8a)}
+
+/* 第40轮 右侧血条（与信任条并列） */
+.hpBar i{transition:width .45s}
+.hpBar i.hpHigh{background:linear-gradient(90deg,#57b84e,#a8d47a)}
+.hpBar i.hpMid{background:linear-gradient(90deg,#e8a13c,#f2cd72)}
+.hpBar i.hpLow{background:linear-gradient(90deg,#d9382a,#f28a6a)}

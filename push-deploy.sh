@@ -1,0 +1,1 @@
+cd ~/Dropbox/MyCodeWorkSpace/SelfMadeGame-deploy && git init -b main && git add -A && git -c user.name=mylife126 -c user.email=mylife126@users.noreply.github.com commit -m "Shanhai game v3018" && git remote add origin https://github.com/mylife126/shanhai-game.git && git push -u origin main
