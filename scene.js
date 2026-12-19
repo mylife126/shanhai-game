@@ -4695,7 +4695,9 @@ function createRealm(canvas, bindings) {
     g.fillStyle='#5a3a2a';g.font='bold 40px sans-serif';g.textAlign='center';
     g.fillText(text,256,64);
     const tex=new T.CanvasTexture(c);tex.colorSpace=T.SRGBColorSpace;
-    const sp=new T.Sprite(new T.SpriteMaterial({map:tex,transparent:true,depthWrite:false}));
+    // 第50轮 气泡置顶：depthTest 关+renderOrder 最高，灯笼/建筑不再遮挡穿插
+    const sp=new T.Sprite(new T.SpriteMaterial({map:tex,transparent:true,depthWrite:false,depthTest:false}));
+    sp.renderOrder=999;
     sp.scale.set(3.4,.85,1);sp.position.set(0,3.6,0);actor.add(sp);
     setTimeout(()=>{actor.remove(sp);tex.dispose()},2600);
   }
@@ -6198,7 +6200,7 @@ function createRealm(canvas, bindings) {
   const visitor=person(home,'visitor');visitor.position.set(0,0,4);visitor.visible=false;
   const bubbleTexC=document.createElement('canvas');bubbleTexC.width=512;bubbleTexC.height=128;
   const bubbleTex=new T.CanvasTexture(bubbleTexC);bubbleTex.colorSpace=T.SRGBColorSpace;
-  const bubble=new T.Mesh(new T.PlaneGeometry(2.6,.65),new T.MeshBasicMaterial({map:bubbleTex,transparent:true,depthWrite:false,side:T.DoubleSide}));
+  const bubble=new T.Mesh(new T.PlaneGeometry(2.6,.65),new T.MeshBasicMaterial({map:bubbleTex,transparent:true,depthWrite:false,depthTest:false,side:T.DoubleSide}));bubble.renderOrder=999; // 第50轮 气泡置顶不被遮挡
   bubble.position.set(0,3.1,0);bubble.visible=false;visitor.add(bubble);
   let bubbleText='';
   function setBubble(text){
@@ -6460,7 +6462,10 @@ function createRealm(canvas, bindings) {
     if(cur)lines.push(cur);
     lines.slice(0,3).forEach((ln,i)=>g.fillText(ln,384,66+i*52));
     const tex=new T.CanvasTexture(c);tex.colorSpace=T.SRGBColorSpace;
-    const sp=new T.Sprite(new T.SpriteMaterial({map:tex,transparent:true,depthWrite:false}));
+    // 第50轮 trailer 气泡置顶（截图 image-57a505af 被灯笼/建筑遮挡穿模）：
+    // depthTest 关+renderOrder 最高，完整可读
+    const sp=new T.Sprite(new T.SpriteMaterial({map:tex,transparent:true,depthWrite:false,depthTest:false}));
+    sp.renderOrder=999;
     sp.scale.set(6.4,1.75,1);sp.position.set(0,3.9,0);actor.add(sp);
     if(trailer)trailer.bubble={sp,tex,actor,text};
     return sp;
@@ -6483,7 +6488,7 @@ function createRealm(canvas, bindings) {
     if(realm!=='town'||vista||busy||introWalk||trailer)return false;
     const walkers=ambient.filter(w=>w.kind==='walker').slice(0,3);
     trailer={t0ms:performance.now(),seg:-1,sub:-1,onDone:onDone||null,bubble:null,
-      foes:[],disc:null,ring:null,fxAt:0,
+      foes:[],ring:null,fxAt:0,backyard:false,
       savedWalkers:walkers.map(w=>({w,x:w.a.position.x,z:w.a.position.z,pause:w.pause||0}))};
     keysClearVista();targetPosition=null;
     const el=vistaOverlay();el.hidden=false;
@@ -6503,8 +6508,13 @@ function createRealm(canvas, bindings) {
     trailer.battleDemo=false;
     trailerClearBubble();
     for(const f of trailer.foes)town.remove(f);
-    if(trailer.disc)town.remove(trailer.disc);
     if(trailer.ring)town.remove(trailer.ring);
+    // 第50轮 后院飞盘段收尾：取消未完飞盘动画、复位真飞盘、恢复 companion
+    // 可见性并切回城镇（跳过/播完都走这里，交操作时不在后院）
+    if(frisbeeAnim){frisbeeAnim=null;fox.position.y=0;
+      frisbeeDisc.position.set(16,.35,-2);frisbeeDisc.rotation.set(0,0,0)}
+    if(trailer.backyard){trailer.backyard=false;syncCompanionVisibility();
+      if(realm==='home')moveRealm('town')}
     for(const s of trailer.savedWalkers){
       s.w.a.position.set(s.x,terraceGroundAt(s.x,s.z),s.z);s.w.pause=s.pause;
       s.w.px=s.x;s.w.pz=s.z;s.w.a.visible=true}
@@ -6591,20 +6601,27 @@ function createRealm(canvas, bindings) {
       trailerCaption(u<.55?'战斗 · WASD 走位 · 鼠标瞄准 · 听听自动冰锥':'绝技 Space · 每 5 秒充能 · R 召唤收回');
       animateActor(hero,.4,t);animateActor(fox,1,t);
       trailerCam(dt,V(9,7,24),V(0,1.2,9.5),fresh);
-    }else{ // 养成实景：种田→钓鱼喂听听→小家飞盘
+    }else{ // 养成实景：种田→钓鱼喂听听→后院真飞盘（第50轮切 home realm 实景）
       if(fresh){if(window.ShanHaiBattle&&window.ShanHaiBattle.stopDemo)window.ShanHaiBattle.stopDemo();tr.battleDemo=false;for(const f of tr.foes)town.remove(f);tr.foes=[];if(tr.ring){town.remove(tr.ring);tr.ring=null}}
       const idx=Math.min(2,Math.floor(lt/3.47));
       if(idx!==tr.sub){tr.sub=idx;trailerClearBubble();
-        if(tr.disc){town.remove(tr.disc);tr.disc=null}
         if(idx===0){trailerPlace(8,61.5,9.5,60.6,Math.PI);
           trailerCaption('种田做饭 · 小田种稻，回家和听听一起吃饭')}
         else if(idx===1){trailerPlace(17.8,61.5,19.2,60.4,Math.PI);
           trailerCaption('钓鱼养鱼 · 鱼喂听听，信任和攻击一起涨')}
-        else{trailerPlace(11,52.5,13.5,54.5,Math.PI/2);
+        else{ // 第50轮 飞盘演示改后院实景：切 home realm（真后院地图/飞盘草坪/
+          // 池塘红叶），用真 playFrisbee 动画（抛出→听听追逐跃起衔住→叼回）
+          moveRealm('home');tr.backyard=true;
+          scene.background=new T.Color('#a8dcf5'); // moveRealm 清底色，trailer 蓝天兜底恢复
+          if(skyDome)skyDome.visible=true;
+          if(skyClouds)skyClouds.visible=true;
+          hero.position.set(9,0,-2);hero.rotation.y=Math.PI/2;playerAngle=Math.PI/2;
+          fox.position.set(10.2,0,-0.7);fox.rotation.y=Math.PI/2;petAngle=Math.PI/2;
+          fox.visible=true;
+          // 后院 companion 里的听听本体隐藏，避免两只听听（布布/西西/小熊猫保留陪伴）
+          for(const c of companions)if(c.breed===1)c.a.visible=false;
           trailerCaption('小家后院 · 飞盘只和听听玩，它累了就在家休养');
-          tr.disc=new T.Mesh(new T.CylinderGeometry(.42,.42,.07,24),
-            new T.MeshBasicMaterial({color:'#f26a8a'}));
-          town.add(tr.disc)}
+          playFrisbee();}
         tr.fxAt=0;
       }
       const su=(lt-idx*3.47)/3.47;
@@ -6617,16 +6634,9 @@ function createRealm(canvas, bindings) {
         if(lt-tr.fxAt>.9){tr.fxAt=lt;burst(21+(rand()-.5)*3,1,58+(rand()-.5)*3,'#9fdcff',12,{life:.6,scale:.12});
           burst(fox.position.x,1.4,fox.position.z,'#f6a8c0',8,{life:.7,scale:.12})}
         trailerCam(dt,V(lerp(27,24,su),lerp(7,5.5,su),lerp(70,67,su)),V(20,1,58),su<.02);
-      }else{
-        if(tr.disc){const du=Math.min(1,su*1.15);
-          tr.disc.position.set(lerp(11.8,17.5,Math.sin(du*Math.PI)),
-            terraceGroundAt(14,53)+1.6+Math.sin(du*Math.PI)*1.5,lerp(52.8,55,du));
-          tr.disc.rotation.y=t*9}
-        fox.position.x=lerp(13.5,16.8,Math.sin(Math.min(1,su*1.15)*Math.PI));
-        fox.position.z=lerp(54.5,55,su);
-        fox.position.y=terraceGroundAt(fox.position.x,fox.position.z)+Math.abs(Math.sin(t*7))*.16;
-        fox.rotation.y=Math.PI/2;
-        trailerCam(dt,V(lerp(4,6,su),lerp(6.5,5,su),lerp(63,60,su)),V(14,1.4,53.5),su<.02);
+      }else{ // 后院飞盘：fox/disc 全由真 playFrisbee 动画驱动，这里只运镜
+        hero.rotation.y=Math.PI/2+Math.sin(Math.min(1,su*3)*Math.PI)*.35; // 抛出挥臂感
+        trailerCam(dt,V(lerp(3.5,6.5,su),lerp(6.8,5.2,su),lerp(9.5,11,su)),V(15,1,-2),su<.02);
       }
       animateActor(hero,.3,t);animateActor(fox,idx===2?1:.1,t);
     }
@@ -6658,7 +6668,11 @@ function createRealm(canvas, bindings) {
     total:TRAILER_DUR.reduce((a,b)=>a+b,0),
     caption:vistaEl?vistaEl.querySelector('.vistaCaption').textContent:'',
     bubble:trailer.bubble?trailer.bubble.text:null,
-    foes:trailer.foes.length,battleDemo:!!trailer.battleDemo,assets:trailerAssetsReady(),camY:+camera.position.y.toFixed(1),skyBg:scene.background?'#'+scene.background.getHexString():null,skyDomeX:skyDome?+skyDome.position.x.toFixed(1):null,camX:+camera.position.x.toFixed(1)}:null;
+    bubbleDepthTest:trailer.bubble?trailer.bubble.sp.material.depthTest:null,
+    bubbleRenderOrder:trailer.bubble?trailer.bubble.sp.renderOrder:null,
+    foes:trailer.foes.length,battleDemo:!!trailer.battleDemo,realm,backyard:!!trailer.backyard,
+    frisbee:window.__frisbeeState?__frisbeeState():null,
+    dogCompanionVisible:companions.filter(c=>c.breed===1).map(c=>c.a.visible),assets:trailerAssetsReady(),camY:+camera.position.y.toFixed(1),skyBg:scene.background?'#'+scene.background.getHexString():null,skyDomeX:skyDome?+skyDome.position.x.toFixed(1):null,camX:+camera.position.x.toFixed(1)}:null;
   function keysClearVista(){keys.clear();held.clear()}
   function finishVista(){
     if(!vista)return;
