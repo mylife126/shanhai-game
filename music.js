@@ -1,15 +1,17 @@
 /* 山海灵境 背景音乐（第44轮东方配器六套；第45轮中国风加浓；
-   第46轮城镇/观景浪漫叙事重做：全中国乐器、长线条旋律、专属回声）
+   第46轮城镇/观景浪漫叙事；第47轮城镇古筝领奏、观景箫声+飞鸟+孩童笑声）
    全部为原创旋律 + WebAudio 程序合成，不使用任何版权曲目/采样。
    六套曲均以五声音阶为旋律/和声骨架：
-     town 城镇 D宫 84bpm/16小节：笛子长线条浪漫叙事主旋律（揉弦/颤音收尾）
-          +古筝对位/滑音+琵琶疏拨+编钟余音，全中国乐器（无大提琴/无鼓）
+     town 城镇 D宫 84bpm/16小节：古筝领奏浪漫叙事主旋律（摇指续音/泛音收尾）
+          +古琴对位+琵琶疏拨+编钟余音，全中国乐器（无笛子主旋律/无大提琴）
      wild 野外 D羽：二胡滑音领奏+琵琶轮指+堂鼓/梆子中国节奏型（欢快带紧张）
-     vista 观景 D宫 48bpm/16小节：古筝+笛子双长线条对唱+编钟+专属长回声，
-          鸟瞰全城的空灵浪漫叙事（起承转合、慢和声节奏）
+     vista 观景 D宫 48bpm/16小节：箫声长线条主线+古筝应答+编钟+专属长回声，
+          背景层飞鸟叫声与孩童玩乐笑声（程序合成），鸟瞰全城空灵浪漫叙事
      lake 西湖 D宫：古筝上下滑音+笛子+编钟+水声
      home 小家/后院 D宫：古琴散音/泛音/走手滑音+古筝泛音点缀（安静）
      battle 战斗 D羽：二胡滑音+琵琶急轮指+堂鼓/梆子/小锣+编钟重音
+     intro 引导 trailer D宫 112bpm：古筝欢快领奏+笛子对位+琵琶轮指+中国鼓点
+          （国风欢快氛围，原创旋律不抄任何现成曲目；引导全程专属）
    场景切换 1.8s 交叉淡入淡出；浏览器自动播放策略：首次任意交互后才启动；
    右上角静音按钮 / M 键，偏好存 localStorage。 */
 (function () {
@@ -61,25 +63,25 @@
     GONG_CHORDS[2], GONG_CHORDS[2], GONG_CHORDS[0], GONG_CHORDS[0]
   ];
   var TRACKS = {
-    town: { // 城镇 D宫 84bpm/16小节浪漫叙事：笛子长线条+古筝对位+琵琶疏拨+编钟，全中国乐器
+    town: { // 城镇 D宫 84bpm/16小节浪漫叙事：古筝领奏+古琴对位+琵琶疏拨+编钟，全中国乐器
       bpm: 84, bars: 16, vol: 0.92, scaleName: 'D宫五声', scale: D_GONG,
       style: 'romantic-narrative', echo: 0.2,
       chords: TOWN_CHORDS,
-      melody: [ // 笛子：四乐句起承转合，长音揉弦、句尾颤音（原创浪漫叙事线）
-        [0, 74, 6, 'vibrato'], [7, 76, 1], [8, 78, 6, 'vibrato'], [15, 76, 1],
-        [16, 81, 6, 'vibrato'], [23, 78, 1], [24, 76, 3], [28, 74, 4, 'trill'],
-        [32, 71, 6, 'vibrato'], [39, 69, 1], [40, 71, 3], [44, 74, 4],
-        [48, 76, 6, 'vibrato'], [55, 74, 1], [56, 71, 8, 'vibrato'],
-        [64, 78, 6, 'vibrato'], [71, 81, 1], [72, 83, 6, 'vibrato'], [79, 81, 1],
-        [80, 78, 4], [85, 76, 3], [88, 74, 8, 'vibrato'],
-        [96, 71, 6, 'vibrato'], [103, 69, 1], [104, 71, 3], [108, 74, 4],
-        [112, 76, 3], [116, 74, 12, 'trill']],
-      counter: [ // 古筝对位：低音区应答+泛音点缀，与笛子一唱一和
+      melody: [ // 古筝领奏：四乐句起承转合，长音摇指续音、句尾泛音（原创浪漫叙事线）
+        [0, 74, 6, 'sustain'], [7, 76, 1], [8, 78, 6, 'sustain'], [15, 76, 1],
+        [16, 81, 6, 'sustain'], [23, 78, 1], [24, 76, 3], [28, 74, 4, 'harmonic'],
+        [32, 71, 6, 'sustain'], [39, 69, 1], [40, 71, 3], [44, 74, 4],
+        [48, 76, 6, 'sustain'], [55, 74, 1], [56, 71, 8, 'sustain'],
+        [64, 78, 6, 'sustain'], [71, 81, 1], [72, 83, 6, 'sustain'], [79, 81, 1],
+        [80, 78, 4], [85, 76, 3], [88, 74, 8, 'sustain'],
+        [96, 71, 6, 'sustain'], [103, 69, 1], [104, 71, 3], [108, 74, 4],
+        [112, 76, 3], [116, 74, 12, 'harmonic']],
+      counter: [ // 古琴对位：低音区应答+泛音点缀，与古筝一唱一和
         [4, 62, 4], [12, 66, 4, 'harmonic'], [20, 69, 4], [28, 62, 4, 'harmonic'],
         [36, 59, 4], [44, 62, 4, 'harmonic'], [52, 66, 4], [60, 62, 4, 'harmonic'],
         [68, 66, 4], [76, 69, 4, 'harmonic'], [84, 66, 4], [92, 62, 4, 'harmonic'],
         [100, 59, 4], [108, 62, 4, 'harmonic'], [116, 66, 4], [124, 62, 4, 'harmonic']],
-      lead: 'dizi', counterLead: 'guzheng', leadVol: 0.082, counterVol: 0.052,
+      lead: 'guzheng', counterLead: 'guqin', leadVol: 0.075, counterVol: 0.085,
       pluck: [-1, -1, 2, -1, -1, 1, -1, -1], pluckOct: 12, pluckVol: 0.027, // 琵琶疏拨如水滴
       bass: [0, -1, -1, -1, -1, -1, -1, -1], padVol: 0.017, celloPadVol: 0,
       bell: [2, -1, -1, -1, -1, -1, -1, -1], bellVol: 0.03, // 编钟每小节一记余音
@@ -103,23 +105,27 @@
       bell: [-1, -1, -1, -1, 2, -1, -1, -1], bellVol: 0.02,
       drum: [2, 0, 1, 1, 2, 0, 1, 0] // 堂鼓落板、梆子催进
     },
-    vista: { // 观景 D宫 48bpm/16小节空灵叙事：古筝+笛子双长线对唱+编钟+长回声
-      bpm: 48, bars: 16, vol: 0.85, scaleName: 'D宫五声', scale: D_GONG,
+    vista: { // 观景 D宫 48bpm/16小节空灵叙事：箫声主线+古筝应答+编钟+长回声+飞鸟/孩童笑声背景
+      bpm: 48, bars: 16, vol: 0.88, scaleName: 'D宫五声', scale: D_GONG,
       style: 'ethereal-narrative', echo: 0.42,
       chords: VISTA_CHORDS,
-      melody: [ // 古筝：每两小节一记长音，泛音与散音交替，如云端拨弦
-        [0, 74, 10], [16, 71, 10, 'harmonic'], [32, 69, 10], [48, 66, 14],
-        [64, 71, 10], [80, 74, 10, 'harmonic'], [96, 76, 10], [112, 74, 16, 'harmonic']],
-      counter: [ // 笛子长线条：鸟瞰全城的叙事主线，揉弦长音起承转合
-        [8, 81, 14, 'vibrato'], [24, 78, 14, 'vibrato'], [40, 76, 14, 'vibrato'],
-        [56, 74, 14, 'vibrato'], [72, 78, 14, 'vibrato'], [88, 81, 14, 'vibrato'],
-        [104, 78, 10, 'vibrato'], [116, 74, 12, 'trill']],
-      lead: 'guzheng', counterLead: 'dizi', leadVol: 0.088, counterVol: 0.047,
+      melody: [ // 箫：鸟瞰全城的叙事主线，低回气声长线条（切换即从乐句头入场，不再等半首）
+        [0, 74, 12, 'vibrato'], [14, 71, 2], [16, 69, 12, 'vibrato'], [30, 71, 2],
+        [32, 66, 14, 'vibrato'], [48, 69, 12, 'vibrato'], [62, 71, 2],
+        [64, 74, 12, 'vibrato'], [78, 76, 2], [80, 78, 12, 'vibrato'], [94, 76, 2],
+        [96, 74, 12, 'vibrato'], [112, 71, 16, 'vibrato']],
+      counter: [ // 古筝应答：每两小节一记长音，散音/泛音交替，如云端拨弦
+        [8, 62, 8], [24, 59, 8, 'harmonic'], [40, 57, 8], [56, 62, 8, 'harmonic'],
+        [72, 66, 8], [88, 62, 8, 'harmonic'], [104, 59, 8], [120, 62, 8, 'harmonic']],
+      lead: 'xiao', counterLead: 'guzheng', leadVol: 0.085, counterVol: 0.06,
       pluck: [-1, -1, -1, -1, 2, -1, -1, -1], pluckOct: 24, pluckVol: 0.021, // 琵琶高音疏点
       bass: [0, -1, -1, -1, -1, -1, -1, -1], padVol: 0.019, celloPadVol: 0,
       bell: [2, -1, -1, -1, -1, -1, -1, -1], bellVol: 0.036, // 编钟余音托底
       harmonicSteps: [6], // 古筝泛音点缀
-      gliss: true, glissEvery: 4, glissVol: 0.033, glissScale: [0, 2, 4, 7, 9, 12, 14, 16, 19, 21]
+      gliss: true, glissEvery: 4, glissVol: 0.033, glissScale: [0, 2, 4, 7, 9, 12, 14, 16, 19, 21],
+      // 背景声景（程序合成，音量压在主音乐之下）：飞鸟啁啾 + 孩童玩乐笑声
+      ambience: { birdSteps: [2, 18, 34, 50, 66, 82, 98, 114], birdVol: 0.02,
+                  laughSteps: [10, 42, 74, 106], laughVol: 0.016 }
     },
     home: { // 小家/后院 D宫 48bpm：古琴散音/泛音/走手滑音
       bpm: 48, bars: 8, vol: 0.75, scaleName: 'D宫五声', scale: D_GONG,
@@ -165,6 +171,25 @@
       bell: [3, -1, -1, -1, -1, -1, 2, -1], bellVol: 0.028,
       harmonicSteps: [2],
       gliss: true, glissEvery: 2, glissScale: [0, 2, 4, 7, 9, 12, 14, 16], water: true
+    },
+    intro: { // 引导 trailer D宫 112bpm/8小节欢快国风：古筝领奏+笛子对位+琵琶轮指+鼓点（原创）
+      bpm: 112, bars: 8, vol: 0.9, scaleName: 'D宫五声', scale: D_GONG,
+      style: 'trailer-cheerful', echo: 0.16,
+      chords: GONG_CHORDS,
+      melody: [ // 古筝：跳跃欢快的原创动机，句尾滑音感长音
+        [0, 74, 2], [2, 76, 1], [3, 78, 2], [6, 76, 1], [8, 81, 3, 'sustain'], [12, 78, 2], [14, 76, 1],
+        [16, 74, 2], [18, 71, 1], [19, 74, 2], [22, 76, 1], [24, 78, 4, 'sustain'], [28, 76, 2], [30, 74, 1],
+        [32, 78, 2], [34, 81, 1], [35, 83, 2], [38, 81, 1], [40, 78, 3], [44, 76, 2], [46, 78, 1],
+        [48, 81, 2], [50, 78, 1], [51, 76, 2], [54, 74, 1], [56, 71, 3], [60, 74, 4, 'harmonic']],
+      counter: [ // 笛子：高音区轻快对位颤音
+        [4, 86, 3, 'trill'], [20, 83, 3, 'trill'], [36, 86, 3, 'trill'], [52, 81, 5, 'trill']],
+      lead: 'guzheng', counterLead: 'dizi', leadVol: 0.08, counterVol: 0.04,
+      pluck: [0, 2, 1, 2, 0, 2, 3, 2], pluckOct: 12, pluckVol: 0.036,
+      tremoloSteps: [0, 4],
+      bass: [0, -1, 0, -1, 1, -1, 0, -1], padVol: 0.015, celloPadVol: 0,
+      bell: [2, -1, -1, -1, 3, -1, -1, -1], bellVol: 0.026,
+      drum: [2, 0, 1, 1, 2, 0, 1, 3], // 堂鼓/梆子/小锣欢快鼓点
+      gliss: true, glissEvery: 2, glissVol: 0.04, glissScale: [0, 2, 4, 7, 9, 12, 14, 16]
     }
   };
   var state = {}; // 每曲调度状态 {step, nextTime}
@@ -280,9 +305,15 @@
     });
     markInstrument(kind);
   }
-  function guzheng(dest, midi, t, dur, vol, ornament) { // 古筝：亮拨弦+泛音尾；harmonic=纯泛音
+  function guzheng(dest, midi, t, dur, vol, ornament) { // 古筝：亮拨弦+泛音尾；harmonic=纯泛音；sustain=摇指续音（长音领奏不衰减成哑音）
     if (ornament === 'harmonic') { harmonicTone(dest, midi - 12, t, dur, vol * 0.8, 'guzheng'); return; }
     pluckTone(dest, midi, t, vol * 1.5, 'guzheng', true);
+    if (ornament === 'sustain' && dur > 0.9) {
+      markTechnique('guzhengSustain');
+      for (var rt = t + 0.85, k = 1; rt < t + dur - 0.25; rt += 0.85, k++) {
+        pluckTone(dest, midi, rt, vol * Math.max(0.34, 0.78 - k * 0.11), 'guzheng', true, true);
+      }
+    }
     var o = ctx.createOscillator(), g = ctx.createGain();
     o.type = 'sine'; o.frequency.value = hz(midi + 12);
     g.gain.setValueAtTime(vol * 0.32, t);
@@ -346,6 +377,73 @@
     n.connect(nf); nf.connect(ng); ng.connect(dest);
     n.start(t); n.stop(t + dur + 0.05);
     markInstrument('dizi');
+  }
+  function xiao(dest, midi, t, dur, vol, ornament) { // 洞箫：低回气声+慢揉弦+滑音入，观景叙事主线（比笛子低沉空灵）
+    if (ornament === 'vibrato') markTechnique('xiaoVibrato');
+    var o = ctx.createOscillator(), o2 = ctx.createOscillator();
+    var f = ctx.createBiquadFilter(), g = ctx.createGain();
+    o.type = 'sine';
+    o.frequency.setValueAtTime(hz(midi - 1.5), t);
+    o.frequency.exponentialRampToValueAtTime(hz(midi), t + Math.min(0.42, dur * 0.3));
+    o2.type = 'sine'; o2.frequency.value = hz(midi) * 2;
+    var g2 = ctx.createGain(); g2.gain.value = 0.07;
+    var vib = ctx.createOscillator(), vibG = ctx.createGain();
+    vib.frequency.value = 4.4;
+    vibG.gain.setValueAtTime(0, t);
+    vibG.gain.linearRampToValueAtTime(hz(midi) * 0.011, t + Math.min(0.9, dur * 0.5));
+    vib.connect(vibG); vibG.connect(o.frequency);
+    f.type = 'lowpass'; f.frequency.value = 1500; f.Q.value = 0.6;
+    var a = Math.min(0.32, dur * 0.35);
+    g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(vol, t + a);
+    g.gain.setValueAtTime(vol, Math.max(t + a, t + dur - 0.35));
+    g.gain.linearRampToValueAtTime(0, t + dur);
+    o.connect(f); o2.connect(g2); g2.connect(f); f.connect(g); g.connect(dest);
+    o.start(t); o2.start(t); vib.start(t);
+    o.stop(t + dur + 0.05); o2.stop(t + dur + 0.05); vib.stop(t + dur + 0.05);
+    var n = noise(), nf = ctx.createBiquadFilter(), ng = ctx.createGain(); // 箫口气声
+    nf.type = 'bandpass'; nf.frequency.value = hz(midi) * 2.6; nf.Q.value = 0.9;
+    ng.gain.setValueAtTime(0, t);
+    ng.gain.linearRampToValueAtTime(vol * 0.22, t + a);
+    ng.gain.linearRampToValueAtTime(0, t + dur);
+    n.connect(nf); nf.connect(ng); ng.connect(dest);
+    n.start(t); n.stop(t + dur + 0.05);
+    markInstrument('xiao');
+  }
+  function birdChirp(dest, t, vol, seed) { // 飞鸟叫声：正弦啁啾音节 2-4 声，频率上滑下转（背景层）
+    markTechnique('birdChirp');
+    var syllables = 2 + (seed % 3), base = 2500 + (seed % 5) * 260;
+    for (var i = 0; i < syllables; i++) {
+      var st = t + i * 0.17, o = ctx.createOscillator(), g = ctx.createGain();
+      o.type = 'sine';
+      o.frequency.setValueAtTime(base, st);
+      o.frequency.exponentialRampToValueAtTime(base * 1.32, st + 0.045);
+      o.frequency.exponentialRampToValueAtTime(base * 0.92, st + 0.11);
+      g.gain.setValueAtTime(0, st);
+      g.gain.linearRampToValueAtTime(vol, st + 0.02);
+      g.gain.exponentialRampToValueAtTime(0.0001, st + 0.13);
+      o.connect(g); g.connect(dest); o.start(st); o.stop(st + 0.16);
+    }
+    markInstrument('bird');
+  }
+  function childLaugh(dest, t, vol, seed) { // 孩童玩乐笑声：双童声共振峰短促「哈」声串（背景层，压低音量）
+    markTechnique('childLaugh');
+    [0, 0.23].forEach(function (off, voice) {
+      var base = voice ? 660 : 780, bursts = 4 + ((seed + voice) % 3);
+      for (var i = 0; i < bursts; i++) {
+        var st = t + off + i * 0.16, f0 = base * (1 - i * 0.045);
+        var o = ctx.createOscillator(), bp = ctx.createBiquadFilter(), g = ctx.createGain();
+        o.type = 'sawtooth';
+        o.frequency.setValueAtTime(f0 * 1.18, st);
+        o.frequency.exponentialRampToValueAtTime(f0 * 0.86, st + 0.09);
+        bp.type = 'bandpass'; bp.frequency.value = voice ? 1150 : 1350; bp.Q.value = 1.6;
+        g.gain.setValueAtTime(0, st);
+        g.gain.linearRampToValueAtTime(vol * (voice ? 0.75 : 1), st + 0.018);
+        g.gain.exponentialRampToValueAtTime(0.0001, st + 0.11);
+        o.connect(bp); bp.connect(g); g.connect(dest);
+        o.start(st); o.stop(st + 0.14);
+      }
+    });
+    markInstrument('childLaugh');
   }
   function bianzhong(dest, midi, t, vol) { // 编钟：非谐分音列、余音悠长
     markTechnique('bianzhong');
@@ -413,7 +511,7 @@
     }
     markInstrument('drum' + kind);
   }
-  var LEADS = { dizi: dizi, erhu: erhu, guzheng: guzheng, guqin: guqin, pipa: pipa };
+  var LEADS = { dizi: dizi, xiao: xiao, erhu: erhu, guzheng: guzheng, guqin: guqin, pipa: pipa };
 
   /* ---------- 调度器（lookahead，只调度正在发声/淡出的曲目） ---------- */
   function scheduleTrack(name) {
@@ -464,18 +562,42 @@
       st.nextTime += stepDur;
     }
   }
+  var ambienceAt = { bird: 0, laugh: 0 };
   function scheduler() {
     if (!ctx || muted) return;
     Object.keys(TRACKS).forEach(function (name) {
       if (name === current || gains[name].gain.value > 0.003) scheduleTrack(name);
     });
+    /* 观景背景声景按墙钟调度（飞鸟约每 4 秒、孩童笑声约每 11 秒）：
+       不依赖慢曲 step 推进，低帧/切入后也及时入场，随 vista 增益淡化 */
+    var tr = TRACKS[current];
+    if (tr && tr.ambience) {
+      var now = ctx.currentTime;
+      if (now >= ambienceAt.bird) {
+        birdChirp(gains[current], now + 0.05, tr.ambience.birdVol, Math.floor(now * 7) % 97);
+        ambienceAt.bird = now + 3.6 + (Math.floor(now * 13) % 5) * 0.7;
+      }
+      if (now >= ambienceAt.laugh) {
+        childLaugh(gains[current], now + 0.05, tr.ambience.laughVol, Math.floor(now * 11) % 89);
+        ambienceAt.laugh = now + 10.5 + (Math.floor(now * 17) % 4) * 1.3;
+      }
+    }
   }
 
   /* ---------- 场景判定与切换 ---------- */
   function desiredTrack() {
     try {
+      var ob = document.getElementById('onboarding');
+      if (ob && !ob.hidden) return 'intro'; // 第47轮 引导 trailer 专属欢快国风曲（全程）
       var w = window.__world;
-      if (w && w.vistaActive) return 'vista';                    // 登高观景/湖心亭休息
+      // 第47轮 观景音乐修复：vistaActive 为主判据，__vista()/观景浮层为兜底，
+      // 任一成立即切 vista；且切入时从乐句头重启（见 setTrack），箫声立即入场——
+      // 旧版不重启 step，观景曲旋律稀疏（每 16 格一记），切入后最长约 10 秒
+      // 只有铺底/编钟，与城镇同为笛子+古筝，听感像没切换。
+      if (w && w.vistaActive) return 'vista';                    // 登高观景/湖心亭休息/新手巡游
+      if (window.__vista && window.__vista()) return 'vista';
+      var vo = document.querySelector('.vistaOverlay');
+      if (vo && !vo.hidden) return 'vista';
       var bc = document.getElementById('battleCanvas');
       if (bc && bc.classList.contains('on')) return 'battle';    // 战斗鼓乐
       var zone = w && w.zoneName ? w.zoneName() : 'town';
@@ -494,7 +616,15 @@
     var changed = name !== current;
     current = name;
     if (!ctx) return;
-    var t = ctx.currentTime, fade = fadeSec == null ? 1.8 : fadeSec;
+    if (changed) { // 切曲从乐句头重启：主旋律立即入场（观景箫声/城镇古筝不再等半首）
+      ambienceAt.bird = ctx.currentTime + 0.8;   // 观景切入约 1 秒飞鸟先鸣
+      ambienceAt.laugh = ctx.currentTime + 2.6;  // 孩童笑声随后轻轻入场
+      state[name].step = 0;
+      state[name].nextTime = ctx.currentTime + 0.06;
+      state[name].glissCount = 0;
+    }
+    var t = ctx.currentTime;
+    var fade = fadeSec == null ? (name === 'vista' ? 1.2 : 1.8) : fadeSec;
     Object.keys(TRACKS).forEach(function (k) {
       var g = gains[k].gain, target = (k === name && !muted) ? TRACKS[k].vol : 0;
       g.cancelScheduledValues(t);
@@ -582,7 +712,7 @@
   });
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', mountBtn);
   else mountBtn();
-  pollTimer = setInterval(poll, 400);
+  pollTimer = setInterval(poll, 200); // 第47轮 场景判定 400→200ms，观景切换更跟手
 
   /* ---------- 风格审计（深测/调试：五声骨架与技法配置） ---------- */
   function trackInfo() {
@@ -606,6 +736,8 @@
       if (tr.bell) inst.bianzhong = true;
       if (tr.drum) inst.chineseDrum = true;
       if (tr.celloPadVol) inst.celloPad = true;
+      if (tr.ambience) { inst.bird = true; inst.childLaugh = true;
+        techniques.birdChirp = true; techniques.childLaugh = true; }
       var melLens = tr.melody.map(function (n) { return n[2]; });
       out[k] = {
         bpm: tr.bpm, bars: tr.bars, style: tr.style || 'standard', echo: tr.echo || 0,
@@ -618,7 +750,9 @@
         lead: tr.lead, counterLead: tr.counterLead,
         celloRole: tr.celloPadVol ? 'pad' : 'none',
         techniques: Object.keys(techniques).sort(),
-        drumPattern: tr.drum ? tr.drum.slice() : null
+        drumPattern: tr.drum ? tr.drum.slice() : null,
+        ambience: tr.ambience ? { birdSteps: tr.ambience.birdSteps.slice(),
+          laughSteps: tr.ambience.laughSteps.slice() } : null
       };
     });
     return out;

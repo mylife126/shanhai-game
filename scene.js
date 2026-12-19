@@ -487,6 +487,11 @@ function createRealm(canvas, bindings) {
       cm.bind(new T.Skeleton(bones,sm.skeleton.boneInverses.map(m=>m.clone())),sm.bindMatrix);});
     return clone;
   }
+  /* 第47轮 进场程序模型闪现修复：有真 GLB 的人物/宠物（城镇同室内规则）
+     程序兜底一律隐藏，mesh 到达才显示——旧版城镇兜底先显示约 1 秒、
+     分片到达才变 mesh。敌人（草精/石灵/山君/獒）本就是程序模型，保留。 */
+  const MESH_ACTOR_KEYS=new Set(['cat','dog','ember','fox','heroF','heroF2','heroM',
+    'npcHanfu','npcLotus','npcSage','npcHanfu2']);
   function spriteActor(parent,kind,palette,w,h){
     const p=group(parent),body=group(p);p.userData.body=body;
     function rebuild(){
@@ -496,6 +501,8 @@ function createRealm(canvas, bindings) {
       const key=p.userData.kind==='person'?p.userData.palette:p.userData.kind;
       if(window.GLTFLoader&&((window.Model3D&&Model3D[key])||(window.__modelBytes&&window.__modelBytes[key]))){
         p.userData.limbs={};
+        p.userData.__awaitMesh=true;body.visible=false; // parse 期间不露空身/旧兜底
+        if(p.userData.__blob)p.userData.__blob.visible=false;
         /* 第15轮 材质/几何内存审计修复（大头）：原每 actor 独立 parse 同一 GLB——
            59 actor 产生 209 张 1024/2048 贴图（估算纹理内存 1.77GB）+ 几何逐份复制。
            现每 key 只 parse 一次为 proto（不入场景），actor 克隆场景：几何/贴图共享，
@@ -523,7 +530,9 @@ function createRealm(canvas, bindings) {
               if(mt.map&&mt.map.image&&Math.max(mt.map.image.width,mt.map.image.height)>512)
                 texMeshes.push({mesh:o,hi:mt.map});
             }}});
-          p.userData.__procedural=false;body.visible=true;const wrap=group(body);wrap.add(m);
+          p.userData.__procedural=false;p.userData.__awaitMesh=false;body.visible=true;
+          if(p.userData.__blob)p.userData.__blob.visible=true;
+          const wrap=group(body);wrap.add(m);
           p.userData.__npcTex=registerNpcTex(p,texMeshes); // 第18轮 base 距离分级
           registerFade(fadeMats,.45); // 程序化兜底→真模型升级淡入，替代整帧 pop
           if(proto.animations&&proto.animations.length){
@@ -549,13 +558,13 @@ function createRealm(canvas, bindings) {
        built.group.position.y=-bb.min.y*(want/Math.max(sz.y,.01));
        p.userData.__procHeight=want;}
       body.add(built.group);p.userData.limbs=built.limbs;p.userData.__procedural=true;
-      /* 第40轮 室内只能 mesh model：室内 actor 程序回退一律隐藏，
-         GLB 到达 rebuild 后才显示（灰猫/绿人程序怪兽不再入屋）。 */
-      if(parent&&Object.entries(roots).some(([n,r])=>r===parent&&(homes.has(n)||n==='home')))
-        body.visible=false; // 第41轮 后院同室内：程序兜底隐藏，mesh 到达才显示
+      /* 第40/41轮 室内/后院程序回退隐藏；第47轮 扩展全域：城镇人物/宠物
+         同规则——有 GLB 的种类兜底隐藏待 mesh，进场首帧不再闪程序模型。 */
+      p.userData.__awaitMesh=MESH_ACTOR_KEYS.has(key);
+      body.visible=!p.userData.__awaitMesh;
+      if(p.userData.__blob)p.userData.__blob.visible=body.visible;
       // models3d 分片未到：先程序化兜底显示，分片到达后自动 rebuild 升级真 3D（panda 等无模型种类不登记）
-      if(['cat','dog','ember','fox','heroF','heroF2','heroM','npcHanfu','npcLotus','npcSage','npcHanfu2'].includes(key)
-        &&!shardDone.has('models3d'))pendingActors.add(p);
+      if(MESH_ACTOR_KEYS.has(key)&&!shardDone.has('models3d'))pendingActors.add(p);
     }
     Object.assign(p.userData,{w,h,kind,palette,cat:'npc',dir:'front',step:0,phase:rand()*6,__rebuild:rebuild,
       setKind(k){p.userData.kind=k;
@@ -581,6 +590,20 @@ function createRealm(canvas, bindings) {
     p.userData.idleRotate=PET_KINDS.has(kind); // mesh 宠物 idle 变体轮换（animateActor）
     return p;
   }
+  /* 第47轮 进场审计：当前场景树内可见的程序兜底人物/宠物（应为 0；
+     敌人程序模型不计）。深测首帧断言用。 */
+  window.__procVisibleAudit=()=>{
+    const bad=[];
+    for(const a of spriteActors){
+      const u=a.userData;
+      if(!u.__procedural||!u.__awaitMesh)continue;
+      if(!u.body||!u.body.visible)continue;
+      let anc=a,hidden=false;
+      while(anc){if(!anc.visible){hidden=true;break}anc=anc.parent}
+      if(!hidden)bad.push(u.kind==='person'?u.palette:u.kind);
+    }
+    return bad;
+  };
   window.__animalAudit=()=>{const out={};
     for(const a of spriteActors){const u=a.userData;if(u.kind==='person')continue;
       let root=a;while(root.parent)root=root.parent;if(root!==scene)continue;
@@ -606,6 +629,8 @@ function createRealm(canvas, bindings) {
     o.scale.set(r,r,1);
     o.rotation.x=-Math.PI/2;o.castShadow=false;o.receiveShadow=false;
     o.material=shadeBlobMat;
+    p.userData.__blob=o;
+    if(p.userData.__awaitMesh)o.visible=false; // 第47轮 mesh 未到不留孤影
   }
   const spriteWP=new T.Vector3();
   function updateSprites(){
@@ -2812,6 +2837,17 @@ function createRealm(canvas, bindings) {
   for(const [x,z,type] of [[-73.5,-11,'cherry'],[-72.8,15.8,'cherry'],[-71.5,-16.5,'ginkgo'],[-71.5,22.5,'cherry'],[-73.8,-19.5,'cherry'],[-73.2,24.8,'ginkgo']])
     if(buildingClear(x,z,.6)&&parcelClear(x,z)&&lakeQ(x,z)>=1.12&&!onArchBridge(x,z))
       treeSpots.push({x,z,type,lake:true});
+  /* 第47轮 小家鱼塘挪位（14,58→21,58，东移避开南阶轴 x=15/梯脚）：
+     原塘边樱花移进院内——东庭院草坪 (22,50.5) 台面高 y=1.0 一棵 mesh
+     樱花（落瓣池自动覆盖）；新塘 6×6 范围内树位一律清除（parcelClear
+     已按新 city-data 净空，此处再兜底审计）。 */
+  {const before=treeSpots.length;
+   for(let i=treeSpots.length-1;i>=0;i--)
+     if(Math.abs(treeSpots[i].x-21)<3.4&&Math.abs(treeSpots[i].z-58)<3.4)treeSpots.splice(i,1);
+   const removedNearPond=before-treeSpots.length;
+   treeSpots.push({x:22,z:50.5,type:'cherry',y:1.0,h:4.6,home:true});
+   window.__homePondSakura={pond:{x:21,z:58},courtyardSakura:{x:22,z:50.5,y:1.0},
+     removedNearPond};}
   treeSpots.forEach((sp,i)=>sp.i=i);
   window.__treeSpots=treeSpots;
   console.log('tree spots',treeSpots.length,
@@ -4798,6 +4834,12 @@ function createRealm(canvas, bindings) {
       if((miniTick=(miniTick+1)%5)===0)mini();
       return;
     }
+    if(introWalk){ // 第47轮 引导开场：女主+听听东门入城沿银杏大道步行，输入锁定
+      for(const {el} of labels)el.hidden=true;
+      updateIntroWalk(dt,t);
+      if((miniTick=(miniTick+1)%5)===0)mini();
+      return;
+    }
     if(!busy&&!openDialog){ // 第19轮 免 Set 分配：直接查 keys/held
       const has=k=>keys.has(k)||[...held.values()].includes(k);
       dx=Number(has('d'))-Number(has('a'));dz=Number(has('s'))-Number(has('w'));
@@ -5435,7 +5477,10 @@ function createRealm(canvas, bindings) {
   const blobMat=new T.MeshBasicMaterial({map:blobTex,transparent:true,depthWrite:false});
   function addBlob(actor,r=.85){
     const m=new T.Mesh(blobGeo,blobMat);m.scale.set(r*2,r*1.5,1);
-    m.rotation.x=-Math.PI/2;m.position.y=.045;m.renderOrder=2;actor.add(m);return m;
+    m.rotation.x=-Math.PI/2;m.position.y=.045;m.renderOrder=2;actor.add(m);
+    actor.userData.__blob=m;
+    if(actor.userData.__awaitMesh)m.visible=false; // 第47轮 mesh 未到不留孤影
+    return m;
   }
   window.__addBlob=addBlob;
   actors=group(scene);hero=person(actors,'heroM');fox=creature(actors,breeds[0].kind);addBlob(hero,.95);addBlob(fox,.7);
@@ -5459,9 +5504,10 @@ function createRealm(canvas, bindings) {
     if(skyDome)skyDome.visible=!inside||court;      // 四合院内院露天见天
     if(skyClouds)skyClouds.visible=!inside||court;
     scene.background=inside&&!court?interiorBg:null;
-    // 第41轮 深扫：主角/灵宠程序兜底在室内/后院/小家一律隐藏，mesh 到达才显示
-    for(const a of [hero,fox])if(a&&a.userData.body)
-      a.userData.body.visible=!(a.userData.__procedural&&(homes.has(n)||n==='home'));
+    // 第41/47轮：主角/灵宠程序兜底全域隐藏（城镇同室内），mesh 到达才显示
+    for(const a of [hero,fox])if(a&&a.userData.body){
+      a.userData.body.visible=!a.userData.__awaitMesh;
+      if(a.userData.__blob)a.userData.__blob.visible=a.userData.body.visible;}
     const bigHome=n==='playerInside'; // 第41轮 整张小家地图：暖光覆盖全图
     interiorWarm.intensity=court?9:bigHome?60:inside?26:0;
     interiorWarm.distance=bigHome?62:17;interiorWarm.position.set(0,bigHome?7:4.3,bigHome?0:-.5);
@@ -6230,11 +6276,11 @@ function createRealm(canvas, bindings) {
       '<div class="vistaCaption"></div><button class="vistaSkip" type="button">跳过观景 ✕</button>'+
       '<div class="vistaProgress"><i></i></div>';
     vistaEl.querySelector('.vistaSkip').addEventListener('click',e=>{
-      e.stopPropagation();endVista(true)});
+      e.stopPropagation();if(introWalk)endIntroWalk();else endVista(true)});
     (canvas.parentElement||document.body).appendChild(vistaEl);
     return vistaEl;
   }
-  function startTour(keys,segDur,name){
+  function startTour(keys,segDur,name,onDone){
     if(vista||busy||realm!=='town')return false;
     const hp=hero.position.clone(),savedCam=camera.position.clone();
     const heroLook=V(hp.x,hp.y+1,hp.z-1.9);
@@ -6245,7 +6291,7 @@ function createRealm(canvas, bindings) {
       terrace:t.name,heroPos:hp,savedCam,heroLook,
       posCurve:new T.CatmullRomCurve3(keys.map(k=>k[0]),false,'centripetal',.5),
       lookCurve:new T.CatmullRomCurve3(keys.map(k=>k[1]),false,'centripetal',.5),
-      captions:keys.map(k=>k[2]),lookTarget:heroLook.clone(),ending:null,skip:false};
+      captions:keys.map(k=>k[2]),lookTarget:heroLook.clone(),ending:null,skip:false,onDone:onDone||null};
     keysClearVista();targetPosition=null;guide='vista-playing';
     if(bindings.near)bindings.near(null);
     const el=vistaOverlay();el.hidden=false;
@@ -6292,15 +6338,92 @@ function createRealm(canvas, bindings) {
     ],[2,3.2,3.2,3.2,3,3,3,2.2],'湖心亭休息');
   }
   window.__startLakeRest=startLakeRest;
+  /* 第47轮 新手引导分镜（定版）：
+     1) 女主+听听东城门走进城，沿银杏大道往镇里走（startIntroWalk）；
+     2) 西湖赏景；3) 全镇鸟瞰（startIntroTour 前两段）；
+     之后 game.js 接 NPC 关心→战斗展示→养成展示，交玩家操作。全程可跳过。 */
+  let introWalk=null;
+  function startIntroWalk(onDone){
+    if(realm!=='town'||vista||busy||introWalk)return false;
+    hero.position.set(97,0,3);playerAngle=-Math.PI/2;hero.rotation.y=playerAngle;
+    fox.position.set(95.7,0,4.7);fox.visible=true;petAngle=-Math.PI/2;fox.rotation.y=petAngle;
+    targetPosition=null;keysClearVista();
+    introWalk={t0ms:performance.now(),dur:8,fromX:97,toX:64,onDone:onDone||null};
+    camera.position.set(104,1.6,13.5);camera.lookAt(94,1.5,3.4); // trailer 低机位开场
+    const el=vistaOverlay();el.hidden=false;
+    if(canvas.parentElement)canvas.parentElement.classList.add('vistaing');
+    el.querySelector('.vistaCaption').textContent='东城门 · 听听，我们回家啦';
+    el.querySelector('.vistaProgress i').style.width='0%';
+    return true;
+  }
+  function endIntroWalk(){
+    if(!introWalk)return;
+    const onDone=introWalk.onDone;introWalk=null;
+    if(vistaEl)vistaEl.hidden=true;
+    if(canvas.parentElement)canvas.parentElement.classList.remove('vistaing');
+    keysClearVista();
+    if(onDone)try{onDone()}catch(e){console.error(e)}
+  }
+  function updateIntroWalk(dt,t){
+    const w=introWalk;if(!w)return;
+    const u=Math.min(1,(performance.now()-w.t0ms)/1000/w.dur);
+    const e=u<.12?u*u/.12:u; // 起步轻缓、之后匀速步行
+    const x=w.fromX+(w.toX-w.fromX)*Math.min(1,e);
+    hero.position.set(x,terraceGroundAt(x,3),3+Math.sin(u*9)*.12);
+    hero.rotation.y=-Math.PI/2+Math.sin(u*9)*.04;
+    fox.position.set(x+1.35,terraceGroundAt(x,3)+Math.abs(Math.sin(t*7))*.07,4.65+Math.sin(u*9+1)*.15);
+    fox.rotation.y=-Math.PI/2;
+    animateActor(hero,1,t);animateActor(fox,1,t);
+    /* 第47轮 trailer 镜头语言：低机位跟拍（贴地仰拍入城）→ 侧面横移
+       dolly（银杏大道摇移）→ 升镜拉远 crane（镇景展开），段间平滑插值 */
+    const seg=(a,b,k)=>a+(b-a)*Math.max(0,Math.min(1,k));
+    let cam,look;
+    if(u<.34){const k=u/.34; // 低机位跟拍：镜头贴近地面跟随，缓推
+      cam=V(x+seg(7,5.2,k),seg(1.6,2.6,k),seg(10.5,8.6,k));look=V(x-3,1.5,3.4);
+    }else if(u<.72){const k=(u-.34)/.38; // 侧面横移摇移：与步行同速横移，视线扫过银杏
+      cam=V(x+seg(5.2,1.5,k),seg(2.6,4.6,k),seg(8.6,13.5,k));look=V(x-seg(3,7,k),1.4,3);
+    }else{const k=(u-.72)/.28; // 升镜拉远：crane up + pull back，城镇展开
+      cam=V(x+seg(1.5,10,k),seg(4.6,11,k),seg(13.5,19,k));look=V(x-seg(7,12,k),1.2,2);
+    }
+    camera.position.lerp(cam,1-Math.exp(-dt*4.2));
+    camera.lookAt(look);
+    const el=vistaOverlay();
+    const cap=u<.3?'东城门 · 听听，我们回家啦':u<.78?'银杏大道 · 听听走在前面，回头等你':'云津镇 · 往镇里走';
+    const capEl=el.querySelector('.vistaCaption');
+    if(capEl.textContent!==cap)capEl.textContent=cap;
+    el.querySelector('.vistaProgress i').style.width=(u*100).toFixed(1)+'%';
+    if(u>=1)endIntroWalk();
+  }
+  window.__startIntroWalk=startIntroWalk;window.__endIntroWalk=endIntroWalk;
+  window.__introWalk=()=>introWalk?{u:+Math.min(1,(performance.now()-introWalk.t0ms)/1000/introWalk.dur).toFixed(2),
+    heroX:+hero.position.x.toFixed(1),foxX:+fox.position.x.toFixed(1)}:null;
+  /* 引导巡游：西湖赏景→全镇鸟瞰→小家→广场，vista 机制复用，
+     观景音乐（箫+飞鸟+孩童笑声）自动切换，结束/跳过回调 onDone。 */
+  function startIntroTour(onDone){
+    if(realm!=='town'||vista||busy||introWalk)return false;
+    const hp=hero.position;
+    return startTour([
+      [null,null,'去西湖边坐坐'],
+      [V(-60,15,28),V(-84,1,3),'西湖堤 · 湖心亭，听听最爱趴在这儿'],
+      [V(-30,44,60),V(6,0,-6),'云津镇 · 全镇鸟瞰'],
+      [V(2,15,66),V(17,2,46),'我的小家 · 听听的家，院里新栽了樱花'],
+      [V(0,22,40),V(0,2,2),'中心广场 · 以后每天从这里出发'],
+      [V(hp.x+10,hp.y+9,hp.z+12),V(hp.x,hp.y+1,hp.z),'听听在银杏大道等你'],
+      [null,null,'云津镇'],
+    ],[1.6,3.4,3.6,3,2.8,1.8],'新手巡游',onDone);
+  }
+  window.__startIntroTour=startIntroTour;
   function keysClearVista(){keys.clear();held.clear()}
   function finishVista(){
     if(!vista)return;
+    const onDone=vista.onDone;
     camera.position.copy(vista.savedCam);camera.lookAt(vista.heroLook);
     camera.fov=40;camera.updateProjectionMatrix();
     scene.fog.near=82;scene.fog.far=205;
     if(vistaEl)vistaEl.hidden=true;
     if(canvas.parentElement)canvas.parentElement.classList.remove('vistaing');
     vista=null;birds.g.visible=false;keysClearVista();guide=null;
+    if(onDone)try{onDone()}catch(e){console.error(e)} // 第47轮 新手巡游结束回调（跳过同样触发）
   }
   function endVista(skip){
     if(!vista||vista.ending)return;
@@ -6520,6 +6643,12 @@ function createRealm(canvas, bindings) {
     if(m.t>=1){if(m.from.userData.body)m.from.userData.body.position.z=0;const d=m.done;motion=null;d&&d()}
   }
   function eventKeys(e){
+    if(introWalk){ // 引导入城步行跳过：E/V/Esc/Enter/空格
+      if(e.type==='keydown'&&!e.repeat&&
+        ['e','v','escape','enter',' '].includes(e.key.toLowerCase())){e.preventDefault();endIntroWalk()}
+      if(e.type==='keyup')keys.clear();
+      return;
+    }
     if(vista){ // 观景跳过：E/V/Esc/Enter/空格；移动键不排队（结束不窜步）
       if(e.type==='keydown'&&!e.repeat&&
         ['e','v','escape','enter',' '].includes(e.key.toLowerCase())){e.preventDefault();endVista(true)}
@@ -6536,7 +6665,7 @@ function createRealm(canvas, bindings) {
   window.addEventListener('keydown',eventKeys);window.addEventListener('keyup',eventKeys);window.addEventListener('blur',()=>{keys.clear();held.clear()});
   document.querySelectorAll('[data-key]').forEach(b=>{b.onpointerdown=e=>{b.setPointerCapture(e.pointerId);held.set(e.pointerId,b.dataset.key);targetPosition=null};b.onlostpointercapture=e=>held.delete(e.pointerId)});
   canvas.oncontextmenu=e=>{e.preventDefault();bindings.feedOwn&&bindings.feedOwn()};
-  canvas.onpointerdown=e=>{if(vista){if(e.button===0)endVista(true);return}if(e.button!==0||busy||realm==='arena')return;const rect=canvas.getBoundingClientRect(),ray=new T.Raycaster();
+  canvas.onpointerdown=e=>{if(introWalk){if(e.button===0)endIntroWalk();return}if(vista){if(e.button===0)endVista(true);return}if(e.button!==0||busy||realm==='arena')return;const rect=canvas.getBoundingClientRect(),ray=new T.Raycaster();
     ray.setFromCamera({x:(e.clientX-rect.left)/rect.width*2-1,y:1-(e.clientY-rect.top)/rect.height*2},camera);
     const petTargets=[...(fox.visible?[{a:fox,own:true}]:[]),...ambient.filter(w=>w.kind==='animal'&&w.a.visible).map(w=>({a:w.a,kind:w.animalKind})),...(realm==='home'?companions.filter(c=>c.a.visible).map(c=>({a:c.a,kind:c.animalKind})):[]),...interiorPets.filter(ip=>ip.realm===realm).map(ip=>({a:ip.a,kind:ip.kind}))];
     for(const t of petTargets)if(ray.intersectObject(t.a,true).length){patState={t0:clock,mode:['spin','hop','roll','wiggle','stretch'][Math.floor(rand()*5)],actor:t.a};burst(t.a.position.x,1.2,t.a.position.z,'#f6a8c0',10);bindings.petAnimal&&bindings.petAnimal(!!t.own,t.kind||fox.userData.kind);return}
@@ -7149,7 +7278,7 @@ function createRealm(canvas, bindings) {
   window.__fxAudit=()=>({petShots:petShots.length,particles:particles.length,
     hearts:hearts.length,pool:Object.fromEntries(Object.entries(petShotPool).map(([k,v])=>[k,v.length]))});
   return {
-    zone:moveRealm, zoneName(){return realm}, nearby, peers, startVista, startLakeRest, playFrisbee, endVista, get vistaActive(){return !!vista}, appearance(gender){appearance(hero,gender)}, appearanceKey(key){hero.userData.setPalette(key)},
+    zone:moveRealm, zoneName(){return realm}, nearby, peers, startVista, startLakeRest, startIntroTour, startIntroWalk, endIntroWalk, playFrisbee, endVista, get vistaActive(){return !!vista}, get introWalkActive(){return !!introWalk}, appearance(gender){appearance(hero,gender)}, appearanceKey(key){hero.userData.setPalette(key)},
     playerLabel(name){hero.userData.name=name},
     door(id){
       const target=homes.get(id);if(!target)return;

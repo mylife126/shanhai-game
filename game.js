@@ -15,9 +15,9 @@ const goods={
  toy:{name:'听风纸鸢',price:45,desc:'布置洞天 · 成长倍率 +0.5'},
  lake:{name:'灵气湖泊',price:85,desc:'布置洞天 · 成长倍率 +1.0'}
 };
-const KEY='shanhai-demo-v1', blank=()=>({money:35,role:'巡捕',breed:0,lv:1,xp:0,toy:false,lake:false,last:Date.now(),home:true,gender:'女',appearance:'heroF2',logs:['灵宠与你结契，一同抵达云津镇。']});
-let s=blank(),canSave=true;
-try{const saved=typeof Room==="undefined" && JSON.parse(localStorage.getItem(KEY));if(saved && breeds[saved.breed] && Number.isInteger(saved.lv) && saved.lv>0 && Array.isArray(saved.logs))s={...s,...saved}}catch{}
+const KEY='shanhai-demo-v1', blank=()=>({money:35,role:'巡捕',breed:1, /* 第47轮 新档默认云团听听随行 */lv:1,xp:0,toy:false,lake:false,last:Date.now(),home:true,gender:'女',appearance:'heroF2',logs:['灵宠与你结契，一同抵达云津镇。']});
+let s=blank(),canSave=true,hadSave=false;
+try{const saved=typeof Room==="undefined" && JSON.parse(localStorage.getItem(KEY));if(saved && breeds[saved.breed] && Number.isInteger(saved.lv) && saved.lv>0 && Array.isArray(saved.logs)){s={...s,...saved};hadSave=true}}catch{}
 let fight=null,timer,locked=false,away,world,fightZone='town',heroName='',insideName='';
 s.ruins=Array.isArray(s.ruins)?s.ruins:[];s.called=s.called!==false;
 
@@ -881,10 +881,17 @@ migrateLegacyParcels();
   syncLegacyParcels();
   log('门前小田已种下粮食种子：就在大平层台面下方空地，成熟的稻子采摘后回屋做饭。');
 })();
-/* 第41轮 门前鱼塘：农田东侧 grid:10(14,58) 功能养鱼塘（放苗/成长/
-   收获喂宠走既有 pond 机制），新旧存档自动拥有，赠鲤鱼苗×2 可立即放苗。 */
+/* 第41轮 门前鱼塘 grid:10 功能养鱼塘（放苗/成长/收获喂宠走既有 pond
+   机制），新旧存档自动拥有，赠鲤鱼苗×2 可立即放苗。第47轮 鱼塘由
+   (14,58) 东移 (21,58) 不挡小家南阶，塘边樱花移进院内；旧存档只改
+   dev 坐标，fishT0/鱼苗进度原样保留。 */
 (function ensureStarterPond(){
-  const p=parcelById.get('grid:10');if(!p||s.starterPondV1)return;
+  const p=parcelById.get('grid:10');if(!p)return;
+  const dev0=devOfParcel('grid:10');
+  if(dev0&&(dev0.x!==p.x||dev0.z!==p.z)){dev0.x=p.x;dev0.z=p.z;dev0.starter=true;
+    s.parcels['grid:10']={owned:true};syncLegacyParcels();
+    log('门前鱼塘已挪到阶梯东侧的樱花树旁：鱼苗与成长进度原样保留，院里新栽了一棵樱花。')}
+  if(s.starterPondV1)return;
   s.starterPondV1=1;s.parcels['grid:10']={owned:true};
   if(!devOfParcel('grid:10'))
     s.developments.push({id:'dev:grid:10',type:'pond',x:p.x,z:p.z,
@@ -1106,6 +1113,7 @@ $('sceneDialog').addEventListener('click',e=>{
         say(breeds[i].name+'伤势未愈在后院休养（血量 '+Math.ceil(petHpOf(i))+'/'+maxHp()+'），选一只健康的或按 R 自动换宠')}
       else{s.called=true;setPetResting(i,false);world.sync(s);world.summon(true);
         say(breeds[i].name+' 已召唤随行 · 血量 '+Math.ceil(petHpOf(i))+'/'+maxHp())}})()}render();renderSceneDialog()}
+  else if(act==='onboarding'){closeSceneDialog();startOnboarding(true)}
   else if(act==='gender'){s.gender=s.gender==='女'?'男':'女';s.appearance=s.gender==='女'?'heroF2':'heroM';world.appearanceKey(s.appearance);log('已切换为'+(s.gender==='女'?'女主角 · 月兔公主（固定形象）':'男主角')+'形象。');save();render();renderSceneDialog()}
   else if(act.startsWith('systab:')){sceneDialogState.tab=act.slice(7);renderSceneDialog()}
   else if(act.startsWith('poi:')){mapSel=act.slice(4);renderSceneDialog();drawTownMap($('bigMap'),true);render()}
@@ -1129,7 +1137,7 @@ const POI_DEFS=(()=>{
     mk('plaza','中心广场',0,4,'喷泉广场，台地可登高观景（E/V）'),
     mk('cottage','我的小家',...at('我的小家',15,38),'大平层+后院：进屋后推后门去后院（红叶池塘/飞盘草坪）；灶台做饭吃饭'),
     mk('starterFarm','门前小田',8,58,'大平层台面下方空地小田，已种粮食种子，成熟采摘回屋做饭'),
-    mk('starterPond','门前鱼塘',14,58,'农田边的养鱼塘：放鱼苗成长，收获鱼喂灵宠（信任+攻击加成）'),
+    mk('starterPond','门前鱼塘',21,58,'小家阶梯东侧的养鱼塘：放鱼苗成长，收获鱼喂灵宠（信任+攻击加成）'),
     mk('pavilion','小家凉亭',25,38,'小家东侧凉亭，台地边乘凉看樱花'),
     mk('plantshop','植物店',...at('植物店',-18,-9),'沈老板的沈记粮食花草店：卖粮食种子与花种子（稻/牡丹/菊花/莲花）'),
     mk('fishshop','鱼苗店',...at('鱼苗店',11,-8),'卖鲤鱼苗/锦鲤苗，放进鱼塘养鱼'),
@@ -1323,6 +1331,7 @@ function systemSections(){
     +'<li><b>WASD/方向键</b>行走，<b>E</b>互动/进门/迎战恶徒，<b>Q</b>指挥灵宠拆建筑，<b>R</b>召唤/收回灵宠；站上台地/空中花园按 <b>E 或 V</b>登高观景；左键点动物轻抚，右键喂鱼；点右上角小地图展开大地图。</li>'
     +'<li><b>核心循环</b>：护镇剿匪与野外战斗赚灵钱、经验与镇民好感 → 种田/钓鱼/养鱼给灵宠补血涨攻击 → 买地皮扩田、挖鱼塘、建房 → 灵宠更强、镇子更安全、物价更稳。反过来拆房抢钱来钱快，但通胀涨、安全降、镇民讨厌你的灵宠，长期处处吃亏。</li>'
     +'<li><b>战斗</b>：任何战斗都是俯视角斗法——WASD 走位、鼠标瞄准、灵宠按属性喷射（青丘西西月牙刃/云团听听冰锥/奶糖布布火焰），<b>Space</b>放绝技（每 5 秒充能，就绪有横幅提醒）。被敌人碰到扣血，敌级越高波次与血量越多，高出 4 级极难取胜。战斗失败先看宠物喜欢度复活（见「指数」页），次数用完自动传回养育洞天休养。</li>'
+    +'<li><button data-dact="onboarding">重看新手引导 · 欢迎来到听听和他的朋友的世界</button></li>'
     +'<li><b>撞到镇民</b>：他们会停下说话再绕道走，不会推你。喜欢度低时是抱怨（连撞 3 次还会动手），喜欢度高时变成夸你的灵宠、笑着让路——镇民对灵宠的态度看得见。</li></ul></div>';
   secs.places='<div class="sysSec"><h4>重要地点</h4><ul>'
     +'<li><b>南 · 我的小家</b>：推后门去后院，红叶池塘飞盘草坪；灶台做饭吃饭。</li>'
@@ -1547,6 +1556,154 @@ function farmAction(act){
 }
 /* 成长/地点 tick：地点标签随 realm/位置更新，进度条原地刷新不重渲染按钮；
    作物/鱼苗跨过成熟线时提醒一次并刷新 3D 作物视觉。 */
+
+/* ===== 第47轮 新手引导（首次进入触发，可跳过、可在玩法菜单重看）=====
+   分镜：欢迎页→①女主+听听东门入城沿银杏大道步行→②西湖赏景
+   ③全镇鸟瞰（箫+飞鸟+孩童笑声）→④NPC 对话里的关心→⑤战斗展示
+   →⑥养成展示（种田/钓鱼/喂宠/后院）→交玩家操作。跳过/完成都记
+   s.onboarded 存档，旧存档玩家不打扰（hadSave 直接标记）。 */
+let onboarding=null;
+const ONBOARD_NPC_LINES=[
+  {who:'沈老板 · 粮食花草店',line:'在忙也要好好吃饭哦，记得去江边钓鱼给听听吃。'},
+  {who:'李大夫 · 百草药房',line:'是药三分毒，还是要好好照顾自己，好好吃饭哦。'},
+  {who:'街坊',line:'哎呀听听来啦，今天精神真好。累了就去湖心亭坐坐，听听趴在脚边，什么烦恼都没了。'}];
+function onboardingEl(){
+  let el=$('onboarding');
+  if(el)return el;
+  el=document.createElement('div');el.id='onboarding';el.hidden=true;
+  el.setAttribute('role','dialog');el.setAttribute('aria-modal','true');
+  el.setAttribute('aria-label','新手引导');
+  (document.querySelector('.scene')||document.body).appendChild(el);
+  el.addEventListener('click',e=>{
+    const act=e.target.closest('button')?.dataset.ob;
+    if(!act||!onboarding)return;
+    if(act==='skip')finishOnboarding(true);
+    else if(act==='next')onboardingNext();
+    else if(act==='npc-next')onboardingNpcNext();
+    else if(act==='tour-skip'){if(world&&world.endVista)world.endVista(true)}
+    else if(act==='walk-skip'){if(world&&world.endIntroWalk)world.endIntroWalk()}
+    else if(act==='done')finishOnboarding(false);
+  });
+  return el;
+}
+function onboardingDots(step){
+  return '<div class="obDots" aria-hidden="true">'+[0,1,2,3,4,5].map(i=>
+    '<i class="'+(i===step?'on':i<step?'done':'')+'"></i>').join('')+'</div>';
+}
+function renderOnboarding(){
+  if(!onboarding)return;
+  const el=onboardingEl(),step=onboarding.step;
+  el.hidden=false;
+  el.className=step===0?'obWelcome':'obCardMode';
+  const skip='<button class="obSkip" data-ob="skip" type="button">跳过引导 ✕</button>';
+  if(step===0){
+    el.innerHTML='<div class="obVeil"><div class="obWelcomeCard">'+skip
+      +'<div class="obKicker">山 海 灵 境</div>'
+      +'<h2>欢迎来到听听和他的朋友的世界</h2>'
+      +'<p>听听已经在门口等你啦。它想带你看看它生活的小镇：<br>樱花河岸、银杏大道、西湖湖心亭，还有它的小家和后院。</p>'
+      +'<p class="obSoft">不赶时间，陪听听慢慢逛，慢慢生活。</p>'
+      +onboardingDots(0)
+      +'<button class="obPrimary" data-ob="next" type="button">跟着听听逛逛 →</button>'
+      +'</div></div>';
+  }else if(step===1){
+    el.innerHTML='<div class="obCard">'+skip+onboardingDots(1)
+      +'<h3>从东城门回家</h3><p>你和听听沿着银杏大道往镇里走，<br>它走在前面，时不时回头看看你有没有跟上。</p>'
+      +'<button class="obPrimary" data-ob="walk-skip" type="button">跳过动画 →</button></div>';
+  }else if(step===2){
+    el.innerHTML='<div class="obCard">'+skip+onboardingDots(2)
+      +'<h3>西湖赏景 · 全镇鸟瞰</h3><p>先去西湖边坐坐，再飞高看看整座云津镇——<br>樱花河、银杏大道、小家，都在脚下。</p>'
+      +'<button class="obPrimary" data-ob="tour-skip" type="button">跳过动画 →</button></div>';
+  }else if(step===3){
+    const item=ONBOARD_NPC_LINES[onboarding.npcIdx];
+    el.innerHTML='<div class="obCard">'+skip+onboardingDots(3)
+      +'<h3>镇上的人，都认得听听</h3>'
+      +'<div class="obTalk"><b>'+item.who+'</b><p>「'+item.line+'」</p></div>'
+      +'<p class="obSoft">听听在镇上人缘可好了。走近镇民按 E，就能听他们说话——好好吃饭这件事，他们会一直提醒你。</p>'
+      +'<button class="obPrimary" data-ob="npc-next" type="button">'
+      +(onboarding.npcIdx<ONBOARD_NPC_LINES.length-1?'下一句 →':'知道了 →')+'</button></div>';
+  }else if(step===4){
+    el.innerHTML='<div class="obCard">'+skip+onboardingDots(4)
+      +'<h3>战斗展示：听听陪你一起护着小镇</h3>'
+      +'<div class="obShow obShowBattle" aria-hidden="true"><span class="obHero">🧍‍♀️</span>'
+      +'<span class="obPet">🐶</span><span class="obIce">❄️❄️❄️</span>'
+      +'<span class="obFoe">👹</span><span class="obAoe"></span></div>'
+      +'<ul class="obList">'
+      +'<li><b>WASD</b> 走位，<b>鼠标</b>瞄准，听听在你身边喷冰锥 ❄️ 护着你</li>'
+      +'<li><b>Space</b> 放绝技，每 5 秒充能，就绪有横幅提醒</li>'
+      +'<li><b>Q</b> 指挥灵宠攻击，<b>R</b> 召唤/收回，<b>E</b> 互动进门</li>'
+      +'<li>打输了不怕：镇民喜欢听听，会围上来喂饭复活；实在不行就带它回后院休息</li></ul>'
+      +'<button class="obPrimary" data-ob="next" type="button">继续 →</button></div>';
+  }else if(step===5){
+    el.innerHTML='<div class="obCard">'+skip+onboardingDots(5)
+      +'<h3>养成展示：陪听听把日子过得热气腾腾</h3>'
+      +'<div class="obShow obShowGrow" aria-hidden="true"><span>🌾</span><i>→</i><span>🍳</span><i>→</i>'
+      +'<span>🍚</span><i>·</i><span>🎣</span><i>→</i><span>🐟</span><i>→</i><span>🐶💗</span>'
+      +'<i>·</i><span>🥏</span></div>'
+      +'<ul class="obList">'
+      +'<li>🌾 <b>种田</b>：小家门前小田种稻，成熟采摘回屋做饭，和听听一起吃饭</li>'
+      +'<li>🎣 <b>钓鱼养鱼</b>：河边钓点钓鱼、门前鱼塘放苗，鱼喂听听涨信任与攻击</li>'
+      +'<li>🐾 <b>喂宠陪伴</b>：左键轻抚、右键喂鱼；三只灵宠在后院选带出门</li>'
+      +'<li>🏡 <b>小家后院</b>：进屋推后门就是后院，飞盘只和听听玩；它累了就在那儿休养，你陪着它</li></ul>'
+      +'<button class="obPrimary" data-ob="done" type="button">开始生活 🌸</button></div>';
+  }
+  const primary=el.querySelector('.obPrimary');
+  if(primary)primary.focus({preventScroll:true});
+}
+function onboardingNext(){
+  if(!onboarding)return;
+  if(onboarding.step===0){ // ① 东门入城步行 → ②③ 西湖/鸟瞰巡游 → ④ NPC 关心
+    onboarding.step=1;renderOnboarding();
+    const toTour=()=>{
+      if(!onboarding||onboarding.step!==1)return;
+      onboarding.step=2;renderOnboarding();
+      const started=world&&world.startIntroTour&&world.startIntroTour(()=>{
+        if(onboarding&&onboarding.step===2){onboarding.step=3;onboarding.npcIdx=0;
+          renderOnboarding();say(ONBOARD_NPC_LINES[0].line,4200)}});
+      if(!started){onboarding.step=3;onboarding.npcIdx=0;renderOnboarding()}
+    };
+    const walked=world&&world.startIntroWalk&&world.startIntroWalk(toTour);
+    if(!walked)toTour();
+  }else if(onboarding.step<5){onboarding.step++;renderOnboarding()}
+}
+function onboardingNpcNext(){
+  if(!onboarding||onboarding.step!==3)return;
+  if(onboarding.npcIdx<ONBOARD_NPC_LINES.length-1){
+    onboarding.npcIdx++;renderOnboarding();
+    say(ONBOARD_NPC_LINES[onboarding.npcIdx].line,4200);
+  }else{onboarding.step=4;renderOnboarding()}
+}
+function finishOnboarding(skipped){
+  if(!onboarding)return;
+  const wasStep=onboarding.step;
+  onboarding=null; // 先清状态，动画回调不再推进步骤
+  if(world&&world.introWalkActive&&world.endIntroWalk)world.endIntroWalk();
+  if(world&&world.vistaActive&&world.endVista)world.endVista(false); // 立即收尾，相机交还玩家
+  onboarding={step:wasStep}; // 恢复供下方统一收尾（回调已因 step 不匹配被挡）
+  onboarding=null;
+  const el=$('onboarding');if(el){el.hidden=true;el.innerHTML=''}
+  s.onboarded=1;
+  if(world&&world.resume)world.resume({x:0,y:0,z:10},'town'); // 交玩家操作：广场出发，听听随行
+  save();render();
+  if(!skipped){log('新手引导完成：欢迎来到听听和他的朋友的世界。');
+    say('欢迎回家。听听摇着尾巴等你一起逛呢 🌸',3600)}
+}
+function startOnboarding(replay){
+  if(onboarding||!world)return false;
+  if(world.zoneName&&world.zoneName()!=='town'&&world.resume)world.resume({x:0,y:0,z:10},'town');
+  onboarding={step:0,npcIdx:0,replay:!!replay};
+  renderOnboarding();
+  return true;
+}
+window.addEventListener('keydown',e=>{
+  if(!onboarding)return;
+  const k=e.key.toLowerCase();
+  if(onboarding.step<=2&&onboarding.step>=1&&['e','v','escape','enter',' '].includes(k))return; // 入城/巡游跳过键放行给 scene
+  if(k==='escape'){e.preventDefault();e.stopPropagation();finishOnboarding(true);return}
+  if(e.target&&e.target.tagName==='BUTTON'&&(k==='enter'||k===' '))return;
+  if(['w','a','s','d','e','q','r','arrowup','arrowdown','arrowleft','arrowright',' '].includes(k)){
+    e.preventDefault();e.stopPropagation()}
+},true);
+
 const matureNotified=new Set();
 setInterval(()=>{
   if(!world||fight)return;
@@ -1650,7 +1807,8 @@ window.__game={state:()=>s,render,placeInfo,insideName:()=>insideName,
   setInside:v=>{insideName=v;render()},cookMeal,eatMeal,harvestAll,growthEntries,
   farmAction,farmSel:()=>({plot:farmSel.plot,seed:farmSel.seed,cells:[...farmSel.cells]}),openMap:()=>openSceneDialog({kind:'map'}),openSystem:()=>openSceneDialog({kind:'system'}),openShop:id=>openSceneDialog({kind:'shop',shopId:id}),buyShopItem,shopItems,SHOP_BY_INSIDE,npcGreeting,NPC_CARE,NPC_EXTRA,NPC_FIRST_WEIGHTS,npcPools,resetNpcTalk,npcTalkInfo,pendingTalk:()=>pendingTalk?{place:pendingTalk.place}:null,openParcel:id=>openSceneDialog({kind:'parcel',parcelId:id}),openKitchen:()=>openSceneDialog({kind:'kitchen'}),openTailor:()=>openSceneDialog({kind:'tailor'}),
   structures,demolishHit,demolishMs,demolish,loveLevel,revivePlan,bumpIndices,addLove,tryNpcRevive,indicesPanel,fishState:()=>fishState&&{phase:fishState.phase,biteAt:fishState.biteAt,windowEnd:fishState.windowEnd},
-  setFishDelay:ms=>{fishDelayOverride=ms},setFishWindow:ms=>{fishWindowOverride=ms},breeds,petHpOf,curPetHp,setPetHp,setCurPetHp,maxHp,petResting,petRestingOf,setPetResting,trustOf,curTrust,addTrust,trustInfo,openPets:()=>openSceneDialog({kind:'pets'}),feedFish,fishInteract,settleBattle,startFight,summon};
+  setFishDelay:ms=>{fishDelayOverride=ms},setFishWindow:ms=>{fishWindowOverride=ms},breeds,petHpOf,curPetHp,setPetHp,setCurPetHp,maxHp,petResting,petRestingOf,setPetResting,trustOf,curTrust,addTrust,trustInfo,openPets:()=>openSceneDialog({kind:'pets'}),feedFish,fishInteract,settleBattle,startFight,summon,
+  startOnboarding,finishOnboarding,onboarding:()=>onboarding?{step:onboarding.step,npcIdx:onboarding.npcIdx}:null};
 /* 第38轮 后台休养按宠：每只休养中的宠每 4 秒 +1 HP（互不影响，
    切换随行宠不打断其余宠休养）；修为仍共享只涨一份。 */
 setInterval(()=>{syncRestingMirror();const idx=[0,1,2].filter(i=>s.restingPets[i]);
@@ -1667,6 +1825,10 @@ setInterval(()=>{syncRestingMirror();const idx=[0,1,2].filter(i=>s.restingPets[i
       +'，修为增长。')}}
  s.restSince=Date.now();
  rest();if(!s.explored3D){s.home=false;s.explored3D=true;s.last=Date.now()}world.zone(s.home?'home':'town');world.appearanceKey(s.appearance);world.sync(s);world.setMansionOwned(s.mansionOwned);for(const p of PARCEL_DEFS)world.setParcelState(p.id,parcelState(p.id));world.syncDevelopments(s.developments);world.summon(s.called);save();render();
+ /* 第47轮 新手引导：新档首次进入触发；旧存档玩家直接标记不打扰；
+    无头测试环境（webdriver）不自动弹，测试用 __game.startOnboarding() 显式走全流程 */
+ if(hadSave&&!s.onboarded){s.onboarded=1;save()}
+ if(!s.onboarded&&!navigator.webdriver)setTimeout(()=>startOnboarding(false),600);
  if(typeof Room!=="undefined")Room.start();
  surveillance();setInterval(surveillance,250);setInterval(()=>{if(rest())render()},1000);
 }catch(error){$('place').textContent='无法初始化 3D，请在支持 WebGL 的浏览器开启图形加速后刷新。';console.error(error)}})();

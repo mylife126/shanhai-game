@@ -619,7 +619,7 @@ window.CITY_DATA = {
       58
     ],
     [
-      14,
+      21,
       58
     ]
   ],
@@ -741,7 +741,7 @@ window.CITY_DATA = {
     {
       "id": "grid:10",
       "kind": "grid",
-      "x": 14,
+      "x": 21,
       "z": 58,
       "size": 6
     }
@@ -890,8 +890,14 @@ window.CITY_DATA = {
     "starterPond": {
       "name": "门前鱼塘",
       "parcelId": "grid:10",
-      "x": 14,
+      "x": 21,
       "z": 58
+    },
+    "courtyardSakura": {
+      "name": "院内樱花",
+      "x": 22,
+      "z": 50.5,
+      "y": 1
     }
   }
 };
