@@ -531,15 +531,6 @@ window.CITY_DATA = {
       "stairA": 0.9
     },
     {
-      "x": 45,
-      "z": -40,
-      "r": 13,
-      "h": 0.62,
-      "name": "门区农田台地",
-      "style": "stone-curb",
-      "stairA": 1.5708
-    },
-    {
       "x": -52,
       "z": 38,
       "r": 6.6,
@@ -594,14 +585,6 @@ window.CITY_DATA = {
     }
   ],
   "gridPlots": [
-    [
-      -75,
-      -5
-    ],
-    [
-      75,
-      -5
-    ],
     [
       45,
       11
@@ -695,20 +678,6 @@ window.CITY_DATA = {
       "size": 6,
       "green": 1,
       "q": 3
-    },
-    {
-      "id": "grid:0",
-      "kind": "grid",
-      "x": -75,
-      "z": -5,
-      "size": 6
-    },
-    {
-      "id": "grid:1",
-      "kind": "grid",
-      "x": 75,
-      "z": -5,
-      "size": 6
     },
     {
       "id": "grid:3",

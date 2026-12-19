@@ -782,7 +782,7 @@ const CFG=window.GAME_CONFIG||{gridSize:3,gridPrice:120,buildCosts:{},growth:{ri
 s.meals??=0;s.grain??=0;s.seeds=s.seeds||{};s.fryStock=s.fryStock||{};s.fishBonus??=0;
 s.gridPlots=Array.isArray(s.gridPlots)?s.gridPlots:[]; // {id,x,z,gw,gd,type,cells:[{crop,t0}],fishT0}
 let farmSel={plot:-1,cells:new Set(),seed:null};
-const GRID_AREAS=(window.CITY_DATA&&window.CITY_DATA.gridPlots)||[[-75,-5],[75,-5],[-45,11],[45,11],[-75,38],[75,38],[-45,-5],[15,-5]];
+const GRID_AREAS=(window.CITY_DATA&&window.CITY_DATA.gridPlots)||[[45,11],[-75,38],[75,38],[8,58],[21,58]]; // 第48轮 西湖边/银杏大道边地皮已删
 /* ===== 统一地皮模型（land parcel）=====
    一块地皮 6×6 = 1/4 块绿地（12×12）。在售（浅绿）/网格（浅蓝）同一种
    parcel，仅 visual 不同：先买地皮，再开发民房/小别墅/农田/鱼塘；
@@ -792,8 +792,9 @@ const GRID_AREAS=(window.CITY_DATA&&window.CITY_DATA.gridPlots)||[[-75,-5],[75,-
 const MANSION_PRICE=12000;
 const PARCEL_DEFS=(()=>{
   const cd=window.CITY_DATA||{},out=[];
-  const push=(id,kind,x,z,green,q)=>out.push({id,kind,x,z,size:6,green,q,
-    price:kind==='sale'?Math.round((PLOT_PRICES[green]||300)/4):(CFG.gridPrice||120)*4});
+  const push=(id,kind,x,z,green,q)=>{if(id==='grid:0'||id==='grid:1'||((x===-75||x===75)&&z===-5))return; // 第48轮 已删地皮旧数据防御
+    out.push({id,kind,x,z,size:6,green,q,
+    price:kind==='sale'?Math.round((PLOT_PRICES[green]||300)/4):(CFG.gridPrice||120)*4})};
   if(Array.isArray(cd.parcels)&&cd.parcels.length){
     for(const p of cd.parcels)push(p.id,p.kind,p.x,p.z,p.green,p.q);
   }else{
@@ -1557,130 +1558,28 @@ function farmAction(act){
 /* 成长/地点 tick：地点标签随 realm/位置更新，进度条原地刷新不重渲染按钮；
    作物/鱼苗跨过成熟线时提醒一次并刷新 3D 作物视觉。 */
 
-/* ===== 第47轮 新手引导（首次进入触发，可跳过、可在玩法菜单重看）=====
-   分镜：欢迎页→①女主+听听东门入城沿银杏大道步行→②西湖赏景
-   ③全镇鸟瞰（箫+飞鸟+孩童笑声）→④NPC 对话里的关心→⑤战斗展示
-   →⑥养成展示（种田/钓鱼/喂宠/后院）→交玩家操作。跳过/完成都记
+/* ===== 第48轮 新手引导：完整 trailer 过场动画 =====
+   全程自动播放零点击（仅右上跳过按钮），无大 UI 卡片、无对话卡、
+   不要求点击推进；真实场景动画由 scene.startTrailer 演出：
+   欢迎→东门银杏大道入城→西湖赏景→全镇鸟瞰→NPC 头顶气泡关心→
+   战斗实景→养成实景→交玩家操作。字幕只小字标题卡，欢快国风曲
+   intro 全程（music.js 按 #onboarding 可见判 intro）。
    s.onboarded 存档，旧存档玩家不打扰（hadSave 直接标记）。 */
 let onboarding=null;
-const ONBOARD_NPC_LINES=[
-  {who:'沈老板 · 粮食花草店',line:'在忙也要好好吃饭哦，记得去江边钓鱼给听听吃。'},
-  {who:'李大夫 · 百草药房',line:'是药三分毒，还是要好好照顾自己，好好吃饭哦。'},
-  {who:'街坊',line:'哎呀听听来啦，今天精神真好。累了就去湖心亭坐坐，听听趴在脚边，什么烦恼都没了。'}];
 function onboardingEl(){
   let el=$('onboarding');
   if(el)return el;
   el=document.createElement('div');el.id='onboarding';el.hidden=true;
-  el.setAttribute('role','dialog');el.setAttribute('aria-modal','true');
   el.setAttribute('aria-label','新手引导');
   (document.querySelector('.scene')||document.body).appendChild(el);
-  el.addEventListener('click',e=>{
-    const act=e.target.closest('button')?.dataset.ob;
-    if(!act||!onboarding)return;
-    if(act==='skip')finishOnboarding(true);
-    else if(act==='next')onboardingNext();
-    else if(act==='npc-next')onboardingNpcNext();
-    else if(act==='tour-skip'){if(world&&world.endVista)world.endVista(true)}
-    else if(act==='walk-skip'){if(world&&world.endIntroWalk)world.endIntroWalk()}
-    else if(act==='done')finishOnboarding(false);
-  });
+  el.innerHTML=''; // 第48轮 无卡片无按钮，唯一跳过钮在 trailer 黑边浮层上
   return el;
-}
-function onboardingDots(step){
-  return '<div class="obDots" aria-hidden="true">'+[0,1,2,3,4,5].map(i=>
-    '<i class="'+(i===step?'on':i<step?'done':'')+'"></i>').join('')+'</div>';
-}
-function renderOnboarding(){
-  if(!onboarding)return;
-  const el=onboardingEl(),step=onboarding.step;
-  el.hidden=false;
-  el.className=step===0?'obWelcome':'obCardMode';
-  const skip='<button class="obSkip" data-ob="skip" type="button">跳过引导 ✕</button>';
-  if(step===0){
-    el.innerHTML='<div class="obVeil"><div class="obWelcomeCard">'+skip
-      +'<div class="obKicker">山 海 灵 境</div>'
-      +'<h2>欢迎来到听听和他的朋友的世界</h2>'
-      +'<p>听听已经在门口等你啦。它想带你看看它生活的小镇：<br>樱花河岸、银杏大道、西湖湖心亭，还有它的小家和后院。</p>'
-      +'<p class="obSoft">不赶时间，陪听听慢慢逛，慢慢生活。</p>'
-      +onboardingDots(0)
-      +'<button class="obPrimary" data-ob="next" type="button">跟着听听逛逛 →</button>'
-      +'</div></div>';
-  }else if(step===1){
-    el.innerHTML='<div class="obCard">'+skip+onboardingDots(1)
-      +'<h3>从东城门回家</h3><p>你和听听沿着银杏大道往镇里走，<br>它走在前面，时不时回头看看你有没有跟上。</p>'
-      +'<button class="obPrimary" data-ob="walk-skip" type="button">跳过动画 →</button></div>';
-  }else if(step===2){
-    el.innerHTML='<div class="obCard">'+skip+onboardingDots(2)
-      +'<h3>西湖赏景 · 全镇鸟瞰</h3><p>先去西湖边坐坐，再飞高看看整座云津镇——<br>樱花河、银杏大道、小家，都在脚下。</p>'
-      +'<button class="obPrimary" data-ob="tour-skip" type="button">跳过动画 →</button></div>';
-  }else if(step===3){
-    const item=ONBOARD_NPC_LINES[onboarding.npcIdx];
-    el.innerHTML='<div class="obCard">'+skip+onboardingDots(3)
-      +'<h3>镇上的人，都认得听听</h3>'
-      +'<div class="obTalk"><b>'+item.who+'</b><p>「'+item.line+'」</p></div>'
-      +'<p class="obSoft">听听在镇上人缘可好了。走近镇民按 E，就能听他们说话——好好吃饭这件事，他们会一直提醒你。</p>'
-      +'<button class="obPrimary" data-ob="npc-next" type="button">'
-      +(onboarding.npcIdx<ONBOARD_NPC_LINES.length-1?'下一句 →':'知道了 →')+'</button></div>';
-  }else if(step===4){
-    el.innerHTML='<div class="obCard">'+skip+onboardingDots(4)
-      +'<h3>战斗展示：听听陪你一起护着小镇</h3>'
-      +'<div class="obShow obShowBattle" aria-hidden="true"><span class="obHero">🧍‍♀️</span>'
-      +'<span class="obPet">🐶</span><span class="obIce">❄️❄️❄️</span>'
-      +'<span class="obFoe">👹</span><span class="obAoe"></span></div>'
-      +'<ul class="obList">'
-      +'<li><b>WASD</b> 走位，<b>鼠标</b>瞄准，听听在你身边喷冰锥 ❄️ 护着你</li>'
-      +'<li><b>Space</b> 放绝技，每 5 秒充能，就绪有横幅提醒</li>'
-      +'<li><b>Q</b> 指挥灵宠攻击，<b>R</b> 召唤/收回，<b>E</b> 互动进门</li>'
-      +'<li>打输了不怕：镇民喜欢听听，会围上来喂饭复活；实在不行就带它回后院休息</li></ul>'
-      +'<button class="obPrimary" data-ob="next" type="button">继续 →</button></div>';
-  }else if(step===5){
-    el.innerHTML='<div class="obCard">'+skip+onboardingDots(5)
-      +'<h3>养成展示：陪听听把日子过得热气腾腾</h3>'
-      +'<div class="obShow obShowGrow" aria-hidden="true"><span>🌾</span><i>→</i><span>🍳</span><i>→</i>'
-      +'<span>🍚</span><i>·</i><span>🎣</span><i>→</i><span>🐟</span><i>→</i><span>🐶💗</span>'
-      +'<i>·</i><span>🥏</span></div>'
-      +'<ul class="obList">'
-      +'<li>🌾 <b>种田</b>：小家门前小田种稻，成熟采摘回屋做饭，和听听一起吃饭</li>'
-      +'<li>🎣 <b>钓鱼养鱼</b>：河边钓点钓鱼、门前鱼塘放苗，鱼喂听听涨信任与攻击</li>'
-      +'<li>🐾 <b>喂宠陪伴</b>：左键轻抚、右键喂鱼；三只灵宠在后院选带出门</li>'
-      +'<li>🏡 <b>小家后院</b>：进屋推后门就是后院，飞盘只和听听玩；它累了就在那儿休养，你陪着它</li></ul>'
-      +'<button class="obPrimary" data-ob="done" type="button">开始生活 🌸</button></div>';
-  }
-  const primary=el.querySelector('.obPrimary');
-  if(primary)primary.focus({preventScroll:true});
-}
-function onboardingNext(){
-  if(!onboarding)return;
-  if(onboarding.step===0){ // ① 东门入城步行 → ②③ 西湖/鸟瞰巡游 → ④ NPC 关心
-    onboarding.step=1;renderOnboarding();
-    const toTour=()=>{
-      if(!onboarding||onboarding.step!==1)return;
-      onboarding.step=2;renderOnboarding();
-      const started=world&&world.startIntroTour&&world.startIntroTour(()=>{
-        if(onboarding&&onboarding.step===2){onboarding.step=3;onboarding.npcIdx=0;
-          renderOnboarding();say(ONBOARD_NPC_LINES[0].line,4200)}});
-      if(!started){onboarding.step=3;onboarding.npcIdx=0;renderOnboarding()}
-    };
-    const walked=world&&world.startIntroWalk&&world.startIntroWalk(toTour);
-    if(!walked)toTour();
-  }else if(onboarding.step<5){onboarding.step++;renderOnboarding()}
-}
-function onboardingNpcNext(){
-  if(!onboarding||onboarding.step!==3)return;
-  if(onboarding.npcIdx<ONBOARD_NPC_LINES.length-1){
-    onboarding.npcIdx++;renderOnboarding();
-    say(ONBOARD_NPC_LINES[onboarding.npcIdx].line,4200);
-  }else{onboarding.step=4;renderOnboarding()}
 }
 function finishOnboarding(skipped){
   if(!onboarding)return;
-  const wasStep=onboarding.step;
-  onboarding=null; // 先清状态，动画回调不再推进步骤
-  if(world&&world.introWalkActive&&world.endIntroWalk)world.endIntroWalk();
-  if(world&&world.vistaActive&&world.endVista)world.endVista(false); // 立即收尾，相机交还玩家
-  onboarding={step:wasStep}; // 恢复供下方统一收尾（回调已因 step 不匹配被挡）
   onboarding=null;
-  const el=$('onboarding');if(el){el.hidden=true;el.innerHTML=''}
+  if(world&&world.trailerActive&&world.endTrailer)world.endTrailer(true);
+  const el=$('onboarding');if(el)el.hidden=true;
   s.onboarded=1;
   if(world&&world.resume)world.resume({x:0,y:0,z:10},'town'); // 交玩家操作：广场出发，听听随行
   save();render();
@@ -1690,18 +1589,15 @@ function finishOnboarding(skipped){
 function startOnboarding(replay){
   if(onboarding||!world)return false;
   if(world.zoneName&&world.zoneName()!=='town'&&world.resume)world.resume({x:0,y:0,z:10},'town');
-  onboarding={step:0,npcIdx:0,replay:!!replay};
-  renderOnboarding();
+  onboarding={replay:!!replay};
+  onboardingEl().hidden=false; // 仅跳过按钮；同时供 music.js 判 intro 曲
+  const started=world.startTrailer&&world.startTrailer(skipped=>finishOnboarding(skipped));
+  if(!started)finishOnboarding(true);
   return true;
 }
 window.addEventListener('keydown',e=>{
   if(!onboarding)return;
-  const k=e.key.toLowerCase();
-  if(onboarding.step<=2&&onboarding.step>=1&&['e','v','escape','enter',' '].includes(k))return; // 入城/巡游跳过键放行给 scene
-  if(k==='escape'){e.preventDefault();e.stopPropagation();finishOnboarding(true);return}
-  if(e.target&&e.target.tagName==='BUTTON'&&(k==='enter'||k===' '))return;
-  if(['w','a','s','d','e','q','r','arrowup','arrowdown','arrowleft','arrowright',' '].includes(k)){
-    e.preventDefault();e.stopPropagation()}
+  if(e.key.toLowerCase()==='escape'){e.preventDefault();e.stopPropagation();finishOnboarding(true)}
 },true);
 
 const matureNotified=new Set();
@@ -1808,7 +1704,7 @@ window.__game={state:()=>s,render,placeInfo,insideName:()=>insideName,
   farmAction,farmSel:()=>({plot:farmSel.plot,seed:farmSel.seed,cells:[...farmSel.cells]}),openMap:()=>openSceneDialog({kind:'map'}),openSystem:()=>openSceneDialog({kind:'system'}),openShop:id=>openSceneDialog({kind:'shop',shopId:id}),buyShopItem,shopItems,SHOP_BY_INSIDE,npcGreeting,NPC_CARE,NPC_EXTRA,NPC_FIRST_WEIGHTS,npcPools,resetNpcTalk,npcTalkInfo,pendingTalk:()=>pendingTalk?{place:pendingTalk.place}:null,openParcel:id=>openSceneDialog({kind:'parcel',parcelId:id}),openKitchen:()=>openSceneDialog({kind:'kitchen'}),openTailor:()=>openSceneDialog({kind:'tailor'}),
   structures,demolishHit,demolishMs,demolish,loveLevel,revivePlan,bumpIndices,addLove,tryNpcRevive,indicesPanel,fishState:()=>fishState&&{phase:fishState.phase,biteAt:fishState.biteAt,windowEnd:fishState.windowEnd},
   setFishDelay:ms=>{fishDelayOverride=ms},setFishWindow:ms=>{fishWindowOverride=ms},breeds,petHpOf,curPetHp,setPetHp,setCurPetHp,maxHp,petResting,petRestingOf,setPetResting,trustOf,curTrust,addTrust,trustInfo,openPets:()=>openSceneDialog({kind:'pets'}),feedFish,fishInteract,settleBattle,startFight,summon,
-  startOnboarding,finishOnboarding,onboarding:()=>onboarding?{step:onboarding.step,npcIdx:onboarding.npcIdx}:null};
+  startOnboarding,finishOnboarding,onboarding:()=>onboarding?{trailer:window.__trailer?__trailer():null}:null};
 /* 第38轮 后台休养按宠：每只休养中的宠每 4 秒 +1 HP（互不影响，
    切换随行宠不打断其余宠休养）；修为仍共享只涨一份。 */
 setInterval(()=>{syncRestingMirror();const idx=[0,1,2].filter(i=>s.restingPets[i]);
